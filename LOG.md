@@ -47,7 +47,10 @@ NiceMonMEGA65 V3.3 alone; older monitors are no longer supported.
   `*.expected` file changes. `make board-test` passes on the MEGA65
   R6 under NiceMonMEGA65 V3.3, over Ethernet, and so does `make
   board-remote` against the Nexys4DDR's peer: 119 plies, a draw by
-  repetition, in 170 seconds.
+  repetition, in 170 seconds. `make board-match` passes: the board
+  wins both games, by checkmate, against the host at 5000 nodes. The
+  minimal build passes `tests/mini.input` on the Nexys4DDR
+  (`runtest.sh` with `board` and `BOARDLINK="--eth IP"`).
 - The nodes of 5 seconds on the board, as on 2026-11-11: every 11th
   position of mchess2's search suite, 50, each after `ucinewgame` with
   `go movetime 5000`, on the R6 under NiceMonMEGA65 V3.3, over
