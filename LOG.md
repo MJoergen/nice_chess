@@ -44,8 +44,10 @@ NiceMonMEGA65 V3.3 alone; older monitors are no longer supported.
   `lib.load` and `lib.boardlink` from its `tools/`.
 - `make test`, `perft-deep`, `remote-relay`, `remote-gone`,
   `screen-game`, `screen-uci`, and `match-random` pass, and no
-  `*.expected` file changes. The board's figures, the steps a second
-  and the nodes of 5 seconds, are not measured again yet.
+  `*.expected` file changes. `make board-test` passes on the MEGA65
+  R6 under NiceMonMEGA65 V3.3, over Ethernet. The board's figures,
+  the steps a second and the nodes of 5 seconds, are not measured
+  again yet.
 
 ## 2026-11-22: The peer's next board (#31), and the wait on the host (#32)
 
