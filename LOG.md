@@ -45,9 +45,28 @@ NiceMonMEGA65 V3.3 alone; older monitors are no longer supported.
 - `make test`, `perft-deep`, `remote-relay`, `remote-gone`,
   `screen-game`, `screen-uci`, and `match-random` pass, and no
   `*.expected` file changes. `make board-test` passes on the MEGA65
-  R6 under NiceMonMEGA65 V3.3, over Ethernet. The board's figures,
-  the steps a second and the nodes of 5 seconds, are not measured
-  again yet.
+  R6 under NiceMonMEGA65 V3.3, over Ethernet, and so does `make
+  board-remote` against the Nexys4DDR's peer: 119 plies, a draw by
+  repetition, in 170 seconds.
+- The nodes of 5 seconds on the board, as on 2026-11-11: every 11th
+  position of mchess2's search suite, 50, each after `ucinewgame` with
+  `go movetime 5000`, on the R6 under NiceMonMEGA65 V3.3, over
+  Ethernet, in three runs of tools/board.py of under 1800 bytes. From
+  the last info line of each search that ran more than 370 ms (47),
+  paired with niceemu's steps for `go nodes N` of the same position to
+  the board's N, which searches the same tree:
+
+  | | min | 25% | median | 75% | max |
+  |---|---:|---:|---:|---:|---:|
+  | Nodes a second | 20616 | 32531 | 34999 | 36743 | 43089 |
+  | Steps a node, niceemu | 1194 | 1437 | 1524 | 1675 | 2730 |
+  | Steps a second, paired | 50.2M | 52.8M | 53.7M | 54.5M | 56.3M |
+
+  So 5 seconds a move is about 175000 nodes, 1.9% more than the
+  172000 of 2026-11-11, from 0.3% fewer steps a node and 1.1% more
+  steps a second. That is within the spread of the positions, so
+  `NODES`, the levels' tables, and the 54 million steps a second of
+  the clocks stay as they are.
 
 ## 2026-11-22: The peer's next board (#31), and the wait on the host (#32)
 
