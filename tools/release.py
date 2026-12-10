@@ -149,10 +149,9 @@ def cmd_preflight(_: argparse.Namespace) -> int:
     ok &= say((ROOT / "deps" / f"nice_cpu-{tag}").is_dir(), f"deps/nice_cpu-{tag} is there (make deps)")
     nicemon = nicemon_dir()
     tools = nicemon / "tools"
-    # load.py and the debug link, which tools/board.py imports
-    ok &= say((tools / "load.py").is_file()
-              and any((tools / m).is_file() for m in ("boardlink.py", "nicelink.py")),
-              f"NiceMonMEGA65 is at {nicemon} (NICEMON), for the board")
+    # nicemon.py, and lib/'s loader and debug link, which tools/board.py imports
+    ok &= say(all((tools / f).is_file() for f in ("nicemon.py", "lib/load.py", "lib/boardlink.py")),
+              f"NiceMonMEGA65 V3.3 or later is at {nicemon} (NICEMON), for the board")
     if shutil.which("gh"):
         p = subprocess.run(["gh", "auth", "status"], cwd=ROOT, capture_output=True, text=True)
         ok &= say(p.returncode == 0, "gh is logged in")

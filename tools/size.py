@@ -2,7 +2,7 @@
 """size.py - reports the size of a NICE program built by nicebuild.py.
 
 Usage: size.py [--emu NICEEMU --input FILE [--run FILE] [--stacks-of OTHER.bin]]
-               [--budget WORDS [--check]] program.bin
+               [--budget WORDS [--image-budget WORDS] [--check]] program.bin
 
 Reads program.bin, and the program.sym and program.wasm that
 nicebuild.py --symbols --keep leaves beside it. The figures are from
@@ -34,9 +34,11 @@ program that does not run in niceemu, such as one that needs the
 network, beside one with the same engine that does.
 
 With --budget, it compares the program, its memory, and the NICE stack
-with a budget in words. With --check too, it exits with 1 if they do
-not fit, or if the peak of the wasm stack is all of the program's wasm
-stack. It needs the run, as without one no NICE stack is counted.
+with a budget in words. With --image-budget, it compares the end of the
+image, the last word of the .bin file, with the words that a load
+writes: the monitor's LOAD writes none in the stack's first 1K words.
+With --check too, it exits with 1 if they do not fit, or if the peak of
+the wasm stack is all of the program's wasm stack. It needs the run, as without one no NICE stack is counted.
 """
 
 from __future__ import annotations
@@ -193,6 +195,7 @@ def main() -> None:
     ap.add_argument("--stacks-of", metavar="OTHER.bin",
                     help="the program of the measuring run, if not program.bin")
     ap.add_argument("--budget", type=int, help="words for program, memory, and NICE stack")
+    ap.add_argument("--image-budget", type=int, help="words that a load writes, for the image")
     ap.add_argument("--check", action="store_true", help="exit with 1 if over the budget")
     args = ap.parse_args()
 
@@ -249,6 +252,12 @@ def main() -> None:
         verdict = "fits" if need <= args.budget else "does NOT fit"
         print(f"budget:               {args.budget:6d} words, needs {need}: {verdict} "
               f"({args.budget - need:+d})")
+    if args.image_budget:
+        if image_end > args.image_budget:
+            fits = False
+        verdict = "fits" if image_end <= args.image_budget else "does NOT fit"
+        print(f"image budget:         {args.image_budget:6d} words, needs {image_end}: {verdict} "
+              f"({args.image_budget - image_end:+d})")
     if args.check and not fits:
         sys.exit(1)
 

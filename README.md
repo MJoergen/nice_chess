@@ -39,7 +39,7 @@ banner of the text front end, and its UCI `id name`.
 ## On the MEGA65
 
 `nice_chess-TAG.bin` runs on the MEGA65 under the monitor of
-[NiceMonMEGA65](https://github.com/MJoergen/NiceMonMEGA65), V2.0 or
+[NiceMonMEGA65](https://github.com/MJoergen/NiceMonMEGA65), V3.3 or
 later. BASIC's `LOAD` loads it from a FAT32 SD card, so the board
 needs no host.
 
@@ -51,13 +51,11 @@ as:
     LOAD "nice_chess-V1.2.bin"
     SYS 0x8000
 
-`RUN "nice_chess-V1.2.bin"` does both. These are BASIC's statements,
-from NiceMonMEGA65 V2.2.1 on. Up to V2.2 the monitor took commands
-instead: `load nice_chess-V1.2.bin`, then `r`.
+`RUN "nice_chess-V1.2.bin"` does both.
 
 ## On the Nexys4DDR
 
-Under NiceMonMEGA65's monitor the Nexys4DDR gives a program 26K words,
+Under NiceMonMEGA65's monitor the Nexys4DDR gives a program 24K words,
 too few for the front ends. `nice_chess-nexys-TAG.bin` is a minimal
 build for it: the same engine, optimized for size, with a
 transposition table of 256 entries and the opening book. It has no
@@ -270,7 +268,7 @@ lists what that needs, and the tests:
 `build/mega65/chess_screen.bin` is `nice_chess-TAG.bin` of a release,
 and `build/mega65/chess_text.bin` `nice_chess-text-TAG.bin`; both load
 from the SD card under any name that ends in `.bin`. The monitor gives
-a program 90K words of RAM. `build/nexys/chess_mini.bin` is
+a program 88K words of RAM. `build/nexys/chess_mini.bin` is
 `nice_chess-nexys-TAG.bin`, and `build/nice/chess_mini.bin` and
 `build/host/chess_mini` are the same build for niceemu and the host.
 `build/nexys/chess_peer.bin` and `build/mega65/chess_peer.bin` are the

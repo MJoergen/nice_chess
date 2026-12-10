@@ -2,6 +2,51 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-10: nice_cpu V3.3, and NiceMonMEGA65 V3.3
+
+The pin went from V2.2 to V3.3, and the board builds are for
+NiceMonMEGA65 V3.3 alone; older monitors are no longer supported.
+
+- Size: `JMP`, `JMPR`, and `CALL` with an address are one word from
+  nice_cpu V3.0 on. The text front end for niceemu has 23270 words of
+  code and runtime, where it had 26473 at V2.2: 12% less. V3.3's
+  `.ALIGN 2` padding is in that figure.
+- Speed: `go nodes 200000` from the position of Kiwipete took
+  276195757 steps, where the same source built with V2.2 took
+  276758527: 0.20% fewer, as a call is one step, where two. The move,
+  score, and principal variation are the same.
+- The monitor's RAM: from NiceMonMEGA65 V3.1 on, BASIC's own RAM is
+  4K words, so a program at `0x8000` has 2K words less, to `0x1DFFF`
+  on the MEGA65 and `0xDFFF` on the Nexys4DDR, with the stack from
+  there down. `LOAD` writes no word in the stack's first 1K words, so
+  an image must end below `0x1DC00` or `0xDC00`; a word above is
+  skipped, not refused. The monitor's routines take at most 36 words
+  of stack, and `SYS` 2 (monitor/README.md). `make size` checks both
+  limits now (`size.py --image-budget`):
+
+  | Build | Needs | Budget | Image | Image budget |
+  |---|---:|---:|---:|---:|
+  | MEGA65, text | 72897 | 90074 | 72698 | 89088 |
+  | MEGA65, windowed | 73211 | 90074 | 72840 | 89088 |
+  | Nexys4DDR, minimal | 23690 | 24538 | 23218 | 23552 |
+  | Nexys4DDR, peer | 23972 | 24538 | 23500 | 23552 |
+
+  At V2.2, the minimal build's image was 24218 words and the peer's
+  25455, both past `0xDC00`: V1.2's Nexys4DDR files do not load whole
+  under NiceMonMEGA65 V3.1 or later. At V3.3 the peer's was still
+  23948, as its last 720 words are the runtime placed after the
+  memory. Its history has 400 plies now, where 512, which saves 448
+  words: a game goes to 336 plies, 168 moves, and the peer takes a
+  move past them as illegal.
+- The tools: NiceMonMEGA65 V3.1 dropped `tools/load.py` and the other
+  old names. `make board-text` and `board-screen` run
+  `tools/nicemon.py load --monitor`, and tools/board.py imports
+  `lib.load` and `lib.boardlink` from its `tools/`.
+- `make test`, `perft-deep`, `remote-relay`, `remote-gone`,
+  `screen-game`, `screen-uci`, and `match-random` pass, and no
+  `*.expected` file changes. The board's figures, the steps a second
+  and the nodes of 5 seconds, are not measured again yet.
+
 ## 2026-11-22: The peer's next board (#31), and the wait on the host (#32)
 
 - The peer kept the first board that sent it a NEW, and dropped the
