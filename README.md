@@ -39,19 +39,20 @@ banner of the text front end, and its UCI `id name`.
 ## On the MEGA65
 
 `nice_chess-TAG.bin` runs on the MEGA65 under the monitor of
-[NiceMonMEGA65](https://github.com/MJoergen/NiceMonMEGA65), V3.3 or
-later. BASIC's `LOAD` loads it from a FAT32 SD card, so the board
-needs no host.
+[NiceMonMEGA65](https://github.com/MJoergen/NiceMonMEGA65): V3.3 or
+later, from the release V1.3 on. [RELEASE_NOTES.md](RELEASE_NOTES.md)
+names the monitor of each release before. BASIC's `LOAD` loads it from
+a FAT32 SD card, so the board needs no host.
 
 On a PC, make the folder `NICE` in the root of the card and copy
 `mega65/nice_chess-TAG.bin` from the release into it. Put the card in
 the MEGA65 and type at BASIC's `READY.`, with the release's tag, such
 as:
 
-    LOAD "nice_chess-V1.2.bin"
+    LOAD "nice_chess-V1.3.bin"
     SYS 0x8000
 
-`RUN "nice_chess-V1.2.bin"` does both.
+`RUN "nice_chess-V1.3.bin"` does both.
 
 ## On the Nexys4DDR
 
@@ -175,8 +176,10 @@ port 4511, each board one side. Both of the MEGA65's front ends play
 remote games; on the Nexys4DDR, `build/nexys/chess_peer.bin` is a
 player whose engine plays, and which answers any board that asks for
 a game. It is not in a release's archive: `make all` builds it from a
-checkout (Building, below). Each board needs an IP address first, from
-DHCP or `IP "A.B.C.D"`. The protocol is in `src/ui/remote.h`.
+checkout (Building, below). A game with it goes to 336 plies, 168
+moves: it takes a move past them as illegal, which ends the game with
+an error. Each board needs an IP address first, from DHCP or
+`IP "A.B.C.D"`. The protocol is in `src/ui/remote.h`.
 
 In the text front end:
 
@@ -278,8 +281,10 @@ release has them.
 ## The board from a host
 
 From a host, the builds are loaded over the board's Ethernet port or
-its debug UART with NiceMonMEGA65's tools, from a checkout of it
-(`NICEMON=DIR`, `../NiceMonMEGA65` by default), with `ETH=IP` or
+its debug UART with NiceMonMEGA65's tools, from a checkout of it,
+V3.3 or later, with its submodule nice_cpu (`git clone
+--recurse-submodules`, or `git submodule update --init` in it), at
+`NICEMON=DIR`, `../NiceMonMEGA65` by default, with `ETH=IP` or
 `PORT=/dev/ttyUSBn`:
 
     make board-screen ETH=192.168.1.65   # the windowed front end, on the board's screen and keyboard

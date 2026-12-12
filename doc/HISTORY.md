@@ -244,3 +244,36 @@ them.
 played it, and now lets go of it after the game (#31, `1930eb8`); and
 the host's front ends took a whole core while the network was open,
 and now wait in `poll` (#32, `3e3fe44`).
+
+## From V1.2 to V1.3
+
+The work from 2026-12-10 to 2026-12-12, by subject. The measurements
+are in LOG.md, by date.
+
+**nice_cpu V3.3** (`9df4b5c`): the pin was raised from V2.2, for
+NiceMonMEGA65 V3.3, whose core runs it. From V3.0 on, a jump or a call
+to an address is one word: the text front end has 12% less code, and a
+search takes 0.2% fewer steps, with the same moves.
+
+**NiceMonMEGA65 V3.3** (`ae88307`): the board builds need it, as a
+jump of one word halts an older core, and the older monitors are no
+longer supported. The board tools use its `tools/nicemon.py` and
+`tools/lib/`, where `tools/load.py`. The monitor gives a program 88K
+words on the MEGA65 and 24K on the Nexys4DDR, where 90K and 26K, and
+`LOAD` writes no word in the last 1K of them, so `make size` checks
+the end of the image too. The Nexys4DDR's peer keeps a history of 400
+plies, where 512, so that its image ends below that limit: its game
+goes to 336 plies.
+
+**The boards** (2026-12-10 to 2026-12-11): under NiceMonMEGA65 V3.3,
+`make board-test`, `board-match`, and `board-remote` passed on the R6,
+and the minimal build's test on the Nexys4DDR. 5 seconds a move are
+about 175000 nodes, where 172000, so the levels' tables stay.
+
+**The review** (2026-12-12): a review of the branch before V1.3 gave 7
+findings. The board tools did not look for the submodule nice_cpu of
+the NiceMonMEGA65 checkout, which they import from, and now do, and
+`release.py preflight` with them. Two comments of the Makefile still
+gave the Nexys4DDR 26K words, and the limit of 336 plies was only in
+the Makefile and LOG.md. The README names the monitor of V1.3, and
+RELEASE_NOTES.md that of each release before.

@@ -13,6 +13,52 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
+## V1.3 (not yet released)
+
+The builds for NiceMonMEGA65 V3.3, with nice_cpu V3.3. The engine and
+the front ends play as in V1.2.
+
+**What it needs**
+
+- The MEGA65 builds and the Nexys4DDR's need the monitor of
+  NiceMonMEGA65 V3.3 or later, where V1.2 needed V2.0. They are built
+  with nice_cpu V3.3, which the core of that monitor runs: a jump or a
+  call is one word, which halts an older core. From the SD card, as
+  before: `RUN "nice_chess-V1.3.bin"`.
+- Remote play needs an IP address on each board, by DHCP or
+  `IP "A.B.C.D"`, as before.
+- The minimal build for the Nexys4DDR fits the 24K words that the
+  monitor gives a program there from NiceMonMEGA65 V3.1 on, where 26K,
+  and was checked under V3.3. V1.2's `nice_chess-nexys-V1.2.bin` does
+  not load whole under NiceMonMEGA65 V3.1 or later.
+- The builds for niceemu run in the niceemu of nice_cpu V3.3, the
+  window build for the windowed front end. A niceemu before V3.0 halts
+  at their first jump or call of one word.
+- The host build is for x86_64 Linux, linked statically.
+
+**The builds**
+
+- A jump or a call to an address is one word, from nice_cpu V3.0 on:
+  the text front end has 12% less code, and a search of 200000 nodes
+  takes 0.2% fewer steps, with the same move, score, and line.
+- On the board, 5 seconds a move are about 175000 nodes, where 172000.
+
+**From a checkout**
+
+- The Nexys4DDR's player of remote play takes a game to 336 plies, 168
+  moves, where 448, so that it loads in the 24K words. It takes a move
+  past them as illegal, which ends the game with an error.
+- The board targets, `make board-test` and the others, need a checkout
+  of NiceMonMEGA65 V3.3 or later, with its submodule nice_cpu.
+- `make size` checks the builds against 88K words on the MEGA65 and
+  24K on the Nexys4DDR, where 90K and 26K, and that each image ends
+  below the words that `LOAD` writes.
+
+Built with nice_cpu V3.3, and checked on a MEGA65 R6 under
+NiceMonMEGA65 V3.3: `make board-test` passed, and in
+`make board-match` the board won both games, by checkmate, with no
+illegal move.
+
 ## V1.2 (2026-11-22)
 
 Remote play between two boards, a minimal build for the Nexys4DDR,
