@@ -13,7 +13,7 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
-## V1.3 (not yet released)
+## V1.3 (2026-12-12)
 
 The builds for NiceMonMEGA65 V3.3, with nice_cpu V3.3. The engine and
 the front ends play as in V1.2.
