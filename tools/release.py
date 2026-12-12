@@ -152,6 +152,9 @@ def cmd_preflight(_: argparse.Namespace) -> int:
     # nicemon.py, and lib/'s loader and debug link, which tools/board.py imports
     ok &= say(all((tools / f).is_file() for f in ("nicemon.py", "lib/load.py", "lib/boardlink.py")),
               f"NiceMonMEGA65 V3.3 or later is at {nicemon} (NICEMON), for the board")
+    # They import these from the checkout's submodule nice_cpu
+    ok &= say(all((nicemon / "nice_cpu" / "debugger" / f).is_file() for f in ("nicelink.py", "nicebin.py")),
+              f"its submodule nice_cpu is there (git submodule update --init, in {nicemon})")
     if shutil.which("gh"):
         p = subprocess.run(["gh", "auth", "status"], cwd=ROOT, capture_output=True, text=True)
         ok &= say(p.returncode == 0, "gh is logged in")

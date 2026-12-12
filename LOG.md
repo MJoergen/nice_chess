@@ -2,6 +2,32 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-12: The review of nicemon-v3.3
+
+A review of the branch before V1.3 gave 7 findings. What was measured
+for them:
+
+- The board tools need the submodule nice_cpu of the NiceMonMEGA65
+  checkout: its `tools/lib/boardlink.py` imports `nicelink` from
+  `nice_cpu/debugger/`, and `lib/load.py` `nicebin`. With a copy of
+  its `tools/` alone, `release.py preflight` said the checkout was
+  there, and tools/board.py ended in `ModuleNotFoundError: No module
+  named 'nicelink'`. Now tools/board.py names
+  `nice_cpu/debugger/nicelink.py` and `git submodule update --init`,
+  and preflight has a line for the submodule, which fails there.
+- The room of the Nexys4DDR's peer, from `make size`: its image ends
+  52 words below `0xDC00`, and it fits its budget by 566. So 1038
+  words are there for the NICE stack, 41 plies of `search` at 25 words
+  a ply, where 1161 words and 46 plies on 2026-11-21. The 63 plies
+  that the engine allows, 1575 words, did not fit then either. These
+  are of a clean tree, whose version is `V1.2-5-g2e6ff0a`; with
+  `-dirty` after it the image is 4 words longer.
+- The peer's 336 plies: the MEGA65's front ends go to 448, so white's
+  move at ply 336 is illegal to the Nexys4DDR's peer when the MEGA65
+  plays white: the peer prints `error illegal move`, and sends BYE.
+  When the peer plays white, it prints `result * too long`, and sends
+  nothing. The longest game of the remote tests has 124 plies.
+
 ## 2026-12-10: nice_cpu V3.3, and NiceMonMEGA65 V3.3
 
 The pin went from V2.2 to V3.3, and the board builds are for

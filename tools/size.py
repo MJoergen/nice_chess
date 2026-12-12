@@ -38,7 +38,8 @@ with a budget in words. With --image-budget, it compares the end of the
 image, the last word of the .bin file, with the words that a load
 writes: the monitor's LOAD writes none in the stack's first 1K words.
 With --check too, it exits with 1 if they do not fit, or if the peak of
-the wasm stack is all of the program's wasm stack. It needs the run, as without one no NICE stack is counted.
+the wasm stack is all of the program's wasm stack. It needs the run, as
+without one no NICE stack is counted.
 """
 
 from __future__ import annotations

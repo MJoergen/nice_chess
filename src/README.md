@@ -58,7 +58,9 @@
   the game is over, it lets go of the other board, so that any board
   can have the next game. It is
   built for the host, for the Nexys4DDR (`build/nexys/chess_peer.bin`),
-  and for the MEGA65 (`build/mega65/chess_peer.bin`).
+  and for the MEGA65 (`build/mega65/chess_peer.bin`). The first two
+  keep a history of 400 plies, for the Nexys4DDR's 24K words, so their
+  game goes to 336 plies, where 448.
   On the host, `tools/remote_test.py` plays two of them against each
   other over the loopback, and `tools/peer_boards.py` two boards
   against one, in turn.

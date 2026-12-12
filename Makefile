@@ -89,7 +89,7 @@ NICEFLAGS = -O 2 -D NDEBUG --no-bounds-checks --trust-alignment --byte-windows \
             --stack 8192 --memory 196608 --symbols --keep
 # The MEGA65: the same, built for the monitor, which loads it at 0x8000.
 MONFLAGS = $(NICEFLAGS) --monitor
-# The minimal build (src/ui/mini.c), for the Nexys4DDR's 26K words
+# The minimal build (src/ui/mini.c), for the Nexys4DDR's 24K words
 # (#28): optimized for size, a transposition table of 256 entries
 # (TT_BITS), and one page of memory, of which it reserves only up to
 # the end of its static data (--memory-bytes auto). The wasm stack stays
@@ -253,7 +253,7 @@ build/nice/monstub.bin: $(NICE_CPU)/runtime/test/monitor.nasm $(TOOLCHAIN)
 
 # Remote play's player whose engine plays (src/ui/peer.c), with the
 # network (PEERNET): for the Nexys4DDR, in
-# its 26K words, as the minimal build, and for the MEGA65.
+# its 24K words, as the minimal build, and for the MEGA65.
 build/nexys/chess_peer.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/nice.c src/platform/net.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
 	$(NICEBUILD) $(NEXYSPEERFLAGS) --monitor $(PEERNET) -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/nice.c
@@ -475,9 +475,9 @@ size: build/mega65/chess_text.bin build/mega65/chess_screen.bin build/test/mon_c
 	  --stacks-of build/nexys/chess_mini.bin --budget $(NEXYS_BUDGET) --image-budget $(NEXYS_IMAGE_BUDGET) --check build/nexys/chess_peer.bin
 
 # The board. NiceMonMEGA65's nicemon.py load --monitor loads a program
-# under the monitor and types SYS 0x8000, which runs it; what it prints then comes on the line, such
-# as nc IP 4510 or picocom -b 2000000 DEVICE (NiceMonMEGA65's
-# tools/README.md).
+# under the monitor and types SYS 0x8000, which runs it; what it prints
+# then comes on the line, such as nc IP 4510 or picocom -b 2000000
+# DEVICE (NiceMonMEGA65's tools/README.md).
 board-text: build/mega65/chess_text.bin
 	$(PYTHON) $(NICEMON)/tools/nicemon.py load $(BOARDLINK) --monitor $<
 

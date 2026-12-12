@@ -46,8 +46,9 @@ release workflow sets `VERSION` to the tag.
 - `gh`, logged in to an account that may push to the repository.
 - A MEGA65 under NiceMonMEGA65's monitor, at the release whose notes
   will be named, on its Ethernet port (`ETH=IP`) or its debug UART
-  (`PORT=DEVICE`), and a checkout of NiceMonMEGA65 for its tools
-  (`NICEMON=DIR`, `../NiceMonMEGA65` by default).
+  (`PORT=DEVICE`), and a checkout of NiceMonMEGA65, V3.3 or later,
+  with its submodule nice_cpu, for its tools (`NICEMON=DIR`,
+  `../NiceMonMEGA65` by default).
 
 ## 1. Prepare
 
@@ -59,7 +60,7 @@ lists the open issues for item 2.
 2. No open [issue](https://github.com/MJoergen/nice_chess/issues) blocks
    the release, or the release notes say why it is acceptable.
 3. The tools are on the PATH, `make deps` has fetched the pins, and the
-   NiceMonMEGA65 checkout is there.
+   NiceMonMEGA65 checkout is there, with its submodule.
 
 A raise of a pin, such as `NICE_CPU_TAG`, is a commit of its own before
 the release, not part of it.

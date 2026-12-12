@@ -7,22 +7,24 @@ Loads PROG.bin, built with nicebuild.py --monitor, into the board
 through the debug link of NiceMonMEGA65 V3.3, types the run command of
 its tools/lib/load.py, SYS 0x8000 to BASIC, which runs the program, and
 is then the program's console: INPUT (a file, or stdin) goes to the
-program, paced to its input buffer, and what it prints comes to stdout. The run ends when the monitor prints Returned,
-as the program has returned to it. If the program is still running once
-the input has gone in and it has been quiet for --settle seconds, the
-screen is read, and then a break ends the program's input, as the end
-of niceemu's input does. With -s, the screen is printed at the end, as
-niceemu --screen prints it, and with --color as niceemu --color does,
-so that a run on the board can be compared with one in niceemu. --dump
-FILE writes the screen's 2000 words, the font base, and the font RAM and
-the character ROM to FILE as niceemu -d 0xFFFF0000:2000 -d
-0xFFFFFF86:1 -d 0xFFFE0000:16384 prints them, for screenshot.py.
+program, paced to its input buffer, and what it prints comes to stdout.
+The run ends when the monitor prints Returned, as the program has
+returned to it. If the program is still running once the input has gone
+in and it has been quiet for --settle seconds, the screen is read, and
+then a break ends the program's input, as the end of niceemu's input
+does. With -s, the screen is printed at the end, as niceemu --screen
+prints it, and with --color as niceemu --color does, so that a run on
+the board can be compared with one in niceemu. --dump FILE writes the
+screen's 2000 words, the font base, and the font RAM and the character
+ROM to FILE as niceemu -d 0xFFFF0000:2000 -d 0xFFFFFF86:1 -d
+0xFFFE0000:16384 prints them, for screenshot.py.
 
 LINK is how to reach the board, as NiceMonMEGA65's tools take it:
 --eth HOST for its Ethernet port, or --port DEVICE for its debug UART.
 --nicemon DIR (or $NICEMON, or ../NiceMonMEGA65) is a checkout of
-NiceMonMEGA65, V3.3 or later, whose tools/lib/ has the link, in Python
-with no packages.
+NiceMonMEGA65, V3.3 or later, with its submodule nice_cpu: its
+tools/lib/ has the link, over nice_cpu's debugger/, in Python with no
+packages.
 
 match.py and screen_game.py import the class Board here, to play the
 program on the board as they play one in niceemu.
@@ -44,13 +46,19 @@ FONT_RANGES = [(0xFFFFFF86, 1), (0xFFFE0000, 8192), (0xFFFE2000, 8192)]
 
 def tools_dir(nicemon: str | None) -> str:
     """NiceMonMEGA65's tools/, whose package lib/ has the debug link,
-    boardlink.py, and the loader, load.py (NiceMonMEGA65 V3.3)."""
+    boardlink.py, and the loader, load.py (NiceMonMEGA65 V3.3). They
+    import nicelink.py and nicebin.py from debugger/ of the checkout's
+    submodule nice_cpu, which a clone without its submodules lacks."""
     d = nicemon or os.environ.get("NICEMON") or os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "NiceMonMEGA65")
     tools = os.path.join(d, "tools")
     if not all(os.path.exists(os.path.join(tools, "lib", m + ".py")) for m in ("boardlink", "load")):
         sys.exit(f"board.py: {tools}/lib/boardlink.py not found; --nicemon DIR or NICEMON=DIR "
                  "names a checkout of NiceMonMEGA65, V3.3 or later")
+    debugger = os.path.join(d, "nice_cpu", "debugger")
+    if not all(os.path.exists(os.path.join(debugger, m + ".py")) for m in ("nicelink", "nicebin")):
+        sys.exit(f"board.py: {debugger}/nicelink.py not found; the checkout of NiceMonMEGA65 "
+                 "needs its submodule nice_cpu: git submodule update --init, in it")
     return tools
 
 
