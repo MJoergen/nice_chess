@@ -40,7 +40,7 @@ import time
 
 SCREEN = 0xFFFF0000
 SCREEN_WORDS = 2000
-# The font base, the font RAM, and the character ROM (nice_cpu's SYSTEM.md §1.8)
+# The font base, the font RAM, and the character ROM (nice_cpu's DEVICES.md §1.8)
 FONT_RANGES = [(0xFFFFFF86, 1), (0xFFFE0000, 8192), (0xFFFE2000, 8192)]
 
 

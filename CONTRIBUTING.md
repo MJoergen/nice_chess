@@ -42,7 +42,9 @@ pinned commit, which it fetches (`make openings`). It plays
 of `LEVELS` (1 2 3 4 5), at a fixed number of nodes a move: `NODES`
 (172000) is about 5 seconds a move on the MEGA65, the time of level 3,
 and levels 1, 2, 4, and 5 get 1/9, 1/3, 3, and 9 times that, their
-share of the time. Each level gets its noise too, with the UCI option
+share of the time. Under NiceMonMEGA65 V3.3 the 5 seconds measured
+175000 nodes, within the spread of the positions (LOG.md), so `NODES`
+stays. Each level gets its noise too, with the UCI option
 `Noise`. At the same nodes the host and NICE builds play the
 same moves. The opponents are Stockfish at each UCI_Elo of `ELOS`
 (1600 1800 2000 2200), at 60+0.6, `GAMES` (100) games for each level
@@ -64,11 +66,13 @@ The rating is in `build/rate/ratings.txt`.
 Every match writes its games, in PGN, to a file of its own in `games/`
 (not in git; `PGNDIR=DIR` for another directory), named by the target
 and the time it started, such as `games/rate-20261111-143000.pgn`:
-`make rate`, `make match-random`, `make match-mchess2`, `make screen-uci`, and the board's
-`board-match`, `board-game`, and `board-stockfish`. `board-stockfish`
+`make rate`, `make match-random`, `make match-mini`,
+`make match-mchess2`, `make screen-uci`, and the board's `board-match`,
+`board-game`, `board-stockfish`, and `board-remote`. `board-stockfish`
 puts Stockfish's score after each move, as a comment. For a match
-run by hand, `tools/match.py` and `tools/screen_game.py` take
-`--pgn FILE`, and cutechess-cli `-pgnout FILE`.
+run by hand, `tools/match.py`, `tools/screen_game.py`, and
+`tools/board_remote.py` take `--pgn FILE`, and cutechess-cli
+`-pgnout FILE`.
 
 `make test` also runs the tests of the tools, `tools/test_*.py`: of
 `release.py`, of `analyze.py`, and `test_levels.py`, which compares the

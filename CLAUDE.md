@@ -1,16 +1,19 @@
 # CLAUDE.md
 
 nice_chess is a chess engine in C for the NICE CPU (nice_cpu), ported
-from mchess2. It runs in niceemu, on the MEGA65 under NiceMonMEGA65's
-monitor, and on the host. See README.md.
+from mchess2. It runs in niceemu, on the MEGA65 and, as a minimal
+build, on the Nexys4DDR, both under the monitor of NiceMonMEGA65 V3.3
+or later, and on the host. See README.md.
 
 ## Layout
 
 - `src/`: the code; `src/README.md` says what each file does.
   `src/engine/` is the core: no I/O, no clock, no malloc, so the same
   files build for NICE and for the host. `src/platform/` (clock, key
-  poll) and `src/ui/` (`text.c`, `screen.c`, and `mini.c`, the minimal
-  build for the Nexys4DDR) are around it.
+  poll, UDP) and `src/ui/` are around it: the front ends `text.c` and
+  `screen.c`, `mini.c`, the minimal build for the Nexys4DDR,
+  `remote.c`, remote play between two boards over UDP, and `peer.c`,
+  its player whose engine plays.
 - `tests/`: the inputs of the tests, `*.grep` (the lines of the output
   that are compared) and `*.expected`. `tools/runtest.sh` runs one test.
 - `tools/`: Python 3. `match.py` plays UCI engines against each other,
@@ -57,22 +60,26 @@ monitor, and on the host. See README.md.
 - `deps/` (fetched by `make deps`) and `build/` are not in git.
   `deps/nice_cpu-TAG` is nice_cpu at the pinned tag: the translator
   (`translator/nicebuild.py`), the runtime and libc, and the docs of the
-  CPU and toolchain (`doc/ISA.md`, `doc/TOOLCHAIN.md`).
+  CPU, its devices, and the toolchain (`doc/ISA.md`, `doc/DEVICES.md`,
+  `doc/TOOLCHAIN.md`).
 
 ## Commands
 
     make                # help: the targets
     make deps           # nice_cpu, niceemu, and the test suites into deps/
     make all            # build everything
-    make test           # host and niceemu tests; run after every change
-    make size           # the MEGA65 builds against the 88K-word budget
-    make perft-deep remote-relay remote-gone screen-game screen-uci match-random   # slower; in CI too
+    make test           # host, niceemu, and tools tests; run after every change
+    make size           # the MEGA65 builds against 88K words, the Nexys4DDR's against 24K
+    make perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini   # slower; in CI too
     make dist           # the archive of a release in build/dist/ (VERSION=V1.0)
     make release-check ETH=IP   # board-test and board-match, the stamp for release.py tag
 
-The board targets (`board-*`) need `ETH=IP` or `PORT=DEVICE` and a
-NiceMonMEGA65 checkout (`NICEMON=DIR`). They are not in CI; run them
-only when the user asks, or when a change is for the board.
+The board targets (`board-*`, `release-check`) need `ETH=IP` or
+`PORT=DEVICE`, a board under NiceMonMEGA65 V3.3 or later, and a
+checkout of NiceMonMEGA65, V3.3 or later, with its submodule nice_cpu
+(`NICEMON=DIR`). `board-remote` needs `ETH=IP` and `ETH2=IP2`. They
+are not in CI; run them only when the user asks, or when a change is
+for the board.
 
 ## Conventions
 
@@ -81,10 +88,10 @@ only when the user asks, or when a change is for the board.
   (Zobrist key, evaluation sums) and the captures-only move list
   against the full one at every perft node, so it catches
   engine bugs that the NICE builds, without asserts, do not.
-- NICE builds are `-O 2 -D NDEBUG --no-bounds-checks`: an access out of
-  bounds is not caught there; the host build's asserts are the check.
-  Size counts:
-  `make size` must pass.
+- NICE builds are `-O 2 -D NDEBUG --no-bounds-checks`, and the minimal
+  build and the Nexys4DDR's peer `-O z`: an access out of bounds is
+  not caught there; the host build's asserts are the check. Size
+  counts: `make size` must pass.
 - Speed is measured in niceemu steps, which are deterministic. Report
   figures as steps, and as seconds on the board at about 54 million
   steps a second.

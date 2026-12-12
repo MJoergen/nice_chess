@@ -82,7 +82,7 @@ VERSIONC = build/gen/version.c
 # three pages, 192 KB, for the transposition table's 128 KB (TT_BITS).
 # --trust-alignment leaves out the alignment test of each access of 4
 # bytes, as clang's alignment hints are exact. --byte-windows reaches
-# the memory through the byte windows of nice_cpu's SYSTEM.md §9, which
+# the memory through the byte windows of nice_cpu's DEVICES.md §9, which
 # niceemu has from V2.0 on, and NiceMonMEGA65 from V2.0 on (LOG.md,
 # 2026-11-11).
 NICEFLAGS = -O 2 -D NDEBUG --no-bounds-checks --trust-alignment --byte-windows \
@@ -124,7 +124,9 @@ FASTFLAGS = -O2 -W -Wall -Wextra -DNDEBUG -static
 
 # A rating, by tools/rate.sh: cutechess-cli and Ordo, and the opponents.
 # The board's search at 5 seconds a move, the time of go and of level 3,
-# is about 172000 nodes (LOG.md); the other levels get their share of it.
+# is about 172000 nodes (LOG.md, 2026-11-11); the other levels get their
+# share of it. Under NiceMonMEGA65 V3.3 it measured 175000 (2026-12-10),
+# within the spread of the positions, so NODES stays.
 CUTECHESS ?= cutechess-cli
 ORDO      ?= ordo
 STOCKFISH ?= stockfish
@@ -156,7 +158,7 @@ help:
 	@echo "  make all           build both front ends, for niceemu, for the MEGA65, and for the host,"
 	@echo "                     the minimal build, for niceemu, for the Nexys4DDR, and for the host,"
 	@echo "                     and the player of remote play whose engine plays, for the host, the Nexys4DDR, and the MEGA65"
-	@echo "  make test          the tests, on the host and in niceemu, and of tools/release.py"
+	@echo "  make test          the tests, on the host and in niceemu, and of the tools (tools/test_*.py)"
 	@echo "  make perft-deep    the perft suite to depth 5 on the host (a minute)"
 	@echo "  make remote-relay  remote play on the host, through a relay that drops and doubles datagrams (30 seconds)"
 	@echo "  make remote-gone   remote play on the host, with the other board switched off in a game (30 seconds)"
@@ -179,9 +181,10 @@ help:
 	@echo "  make clean         remove build/"
 	@echo "  make distclean     remove build/ and deps/"
 	@echo ""
-	@echo "On the MEGA65, under NiceMonMEGA65's monitor, with ETH=IP (the board's"
-	@echo "Ethernet port) or PORT=/dev/ttyUSBn (its debug UART), and the tools of a"
-	@echo "checkout of NiceMonMEGA65 (NICEMON=DIR, ../NiceMonMEGA65 by default):"
+	@echo "On the MEGA65, under the monitor of NiceMonMEGA65 V3.3 or later, with ETH=IP"
+	@echo "(the board's Ethernet port) or PORT=/dev/ttyUSBn (its debug UART), and the"
+	@echo "tools of a checkout of NiceMonMEGA65, V3.3 or later, with its submodule"
+	@echo "nice_cpu (NICEMON=DIR, ../NiceMonMEGA65 by default):"
 	@echo ""
 	@echo "  make board-text    load and run the text front end, then talk to it over the line"
 	@echo "  make board-screen  load and run the windowed front end, for the screen and keyboard"
@@ -476,7 +479,7 @@ size: build/mega65/chess_text.bin build/mega65/chess_screen.bin build/test/mon_c
 
 # The board. NiceMonMEGA65's nicemon.py load --monitor loads a program
 # under the monitor and types SYS 0x8000, which runs it; what it prints
-# then comes on the line, such as nc IP 4510 or picocom -b 2000000
+# then comes on the line, such as nc IP 4510 or picocom -b 230400
 # DEVICE (NiceMonMEGA65's tools/README.md).
 board-text: build/mega65/chess_text.bin
 	$(PYTHON) $(NICEMON)/tools/nicemon.py load $(BOARDLINK) --monitor $<
@@ -502,8 +505,6 @@ board-test: build/mega65/chess_text.bin build/mega65/chess_screen.bin
 	@BOARDLINK="$(BOARDLINK)" tools/runtest.sh board_book book tests/book.input board build/mega65/chess_text.bin
 	@BOARDLINK="$(BOARDLINK)" tools/runtest.sh board_screen screen tests/screen.keys board-screen build/mega65/chess_screen.bin
 
-# A game at LEVEL (2 by default) by the keys, white's moves from the host
-# build; the keys, and the screen at the end, go to build/mega65/.
 # A game in the windowed front end on the board, against Stockfish at
 # UCI_Elo $(ELO) and $(MOVETIME) ms a move, white unless BLACK=1; the board's
 # screen shows it as it is played. The engine has its level 3, 5 seconds.
@@ -517,6 +518,8 @@ board-stockfish: build/mega65/chess_screen.bin build/host/chess_text
 	  --eval "$(STOCKFISH)" \
 	  build/mega65/chess_screen.bin build/host/chess_text build/mega65/stockfish.keys
 
+# A game at LEVEL (2 by default) by the keys, white's moves from the host
+# build; the keys, and the screen at the end, go to build/mega65/.
 board-game: build/mega65/chess_screen.bin build/host/chess_text
 	@mkdir -p $(PGNDIR)
 	$(PYTHON) tools/screen_game.py $(BOARDLINK) --level $(LEVEL) --dump build/mega65/game.dump --pgn $(PGN) \

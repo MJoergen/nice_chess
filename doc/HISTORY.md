@@ -38,9 +38,12 @@ date in make and undo.
    its `printf`, and changes no output. V2.2 after V1.1, for
    `--memory-bytes` (nice_cpu#165), with which the minimal build for
    the Nexys4DDR (#28) reserves only the memory it uses. V2.2 changes
-   no output, and adds 40 words to the text front end. From V1.3 niceemu's microsecond
-   counter counts the host's time, so the tests and tools run it with
-   `--step-time`, where it counts steps as before.
+   no output, and adds 40 words to the text front end. V3.3 after
+   V1.2, for NiceMonMEGA65 V3.3, whose core runs it; it changes no
+   output, and the text front end has 12% less code. From nice_cpu
+   V1.3 on, niceemu's microsecond counter counts the host's time, so
+   the tests and tools run it with `--step-time`, where it counts
+   steps as before.
 2. No copy of mchess2 in this repository. mchess2 is archived, and the
    test suites are fetched from it at commit `65e8855`.
 3. More RAM on the MEGA65 was requested from NiceMonMEGA65
@@ -86,7 +89,7 @@ cycles per instruction, not the 1.43 of nice_cpu's benchmark), so a move
 takes 5 seconds and reaches depth 5 from the opening. The tests pass on
 the board over Ethernet and the debug UART. The engine, black at level
 3, mated the host build in 56 moves in a game played by its keys over
-the link ([the screenshot](screenshot.png)), and in UCI on the board it
+the link (the README's screenshot at the time), and in UCI on the board it
 scored 1.5 of 2 against the host build at 5000 nodes a move.
 
 What was left over became issues #2 to #12.
@@ -255,9 +258,10 @@ NiceMonMEGA65 V3.3, whose core runs it. From V3.0 on, a jump or a call
 to an address is one word: the text front end has 12% less code, and a
 search takes 0.2% fewer steps, with the same moves.
 
-**NiceMonMEGA65 V3.3** (`ae88307`): the board builds need it, as a
-jump of one word halts an older core, and the older monitors are no
-longer supported. The board tools use its `tools/nicemon.py` and
+**NiceMonMEGA65 V3.3** (`ae88307`): the board builds are for it, and
+the older monitors are no longer supported. A jump of one word halts
+the core of a monitor before V3.0, and the builds were checked under
+V3.3 alone. The board tools use its `tools/nicemon.py` and
 `tools/lib/`, where `tools/load.py`. The monitor gives a program 88K
 words on the MEGA65 and 24K on the Nexys4DDR, where 90K and 26K, and
 `LOAD` writes no word in the last 1K of them, so `make size` checks
@@ -277,3 +281,15 @@ the NiceMonMEGA65 checkout, which they import from, and now do, and
 gave the Nexys4DDR 26K words, and the limit of 336 plies was only in
 the Makefile and LOG.md. The README names the monitor of V1.3, and
 RELEASE_NOTES.md that of each release before.
+
+**The review of the documents** (2026-12-12): a second review before
+V1.3, of the documents against the code, gave 8 findings. Six places
+named nice_cpu's `SYSTEM.md`, which has been `DEVICES.md` since
+2026-11-13. Step 3 of doc/RELEASE.md ran fewer targets than CI. The
+README's screenshot was of V1.1, before the row of pondering; it is
+now the end of a game in niceemu at level 2, built as V1.3, which the
+engine won as black in 54 moves. A comment of the Makefile gave the
+debug UART 2000000 baud, where it has 230400 from NiceMonMEGA65 V1.9
+on. A jump of one word halts the core of a monitor before V3.0, not of
+every older one. CLAUDE.md names the Nexys4DDR, remote play, and the
+monitor's version.

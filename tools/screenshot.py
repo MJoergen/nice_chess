@@ -6,7 +6,7 @@ Usage: screenshot.py REPORT OUTPUT.png
 REPORT is what niceemu printed at the halt with
     -d 0xFFFF0000:2000 -d 0xFFFFFF86:1 -d 0xFFFE0000:16384
 the 2000 words of the screen, the font base, and the font RAM and the
-character ROM (nice_cpu's SYSTEM.md §1.8), or what board.py --dump wrote.
+character ROM (nice_cpu's DEVICES.md §1.8), or what board.py --dump wrote.
 (--color is not enough, as it leaves out the blanks at the end of each
 row, whatever their color.) The characters are drawn in the font that
 the base selects, so the picture is what --window shows. Needs Pillow.

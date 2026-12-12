@@ -49,7 +49,7 @@
  * (pieces.h): a white piece as its outline, and a black piece filled,
  * in one color on the square's. The program copies the character ROM
  * into the font RAM, with Spleen's letters, writes the pieces over the
- * codes 0x80 to 0xEB, and shows the font RAM (nice_cpu's SYSTEM.md
+ * codes 0x80 to 0xEB, and shows the font RAM (nice_cpu's DEVICES.md
  * §1.8). On Q it shows the ROM again.
  *
  * Each move is also written to the console, as "move e2e4", the end of

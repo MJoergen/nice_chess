@@ -68,7 +68,7 @@
   only, and remote play by its keys, with `ui/remote.c`. Its keys are
   listed at the top of the file and on the screen.
   It copies the character ROM into the font RAM, writes the pieces over
-  the codes 0x80 to 0xEB, and shows the font RAM (nice_cpu's SYSTEM.md
+  the codes 0x80 to 0xEB, and shows the font RAM (nice_cpu's DEVICES.md
   §1.8). Each piece is 3x3 glyphs: a white piece its outline, a black
   piece filled. `ui/pieces.h` has the glyphs, which
   `tools/mkpieces.py` draws (`make pieces`).

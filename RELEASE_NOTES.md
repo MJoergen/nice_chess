@@ -23,7 +23,8 @@ the front ends play as in V1.2.
 - The MEGA65 builds and the Nexys4DDR's need the monitor of
   NiceMonMEGA65 V3.3 or later, where V1.2 needed V2.0. They are built
   with nice_cpu V3.3, which the core of that monitor runs: a jump or a
-  call is one word, which halts an older core. From the SD card, as
+  call is one word, which halts the core of a monitor before V3.0.
+  The builds were checked under V3.3 alone. From the SD card, as
   before: `RUN "nice_chess-V1.3.bin"`.
 - Remote play needs an IP address on each board, by DHCP or
   `IP "A.B.C.D"`, as before.
@@ -168,7 +169,9 @@ A stronger engine, time controls, strengths, and pondering.
 - `tools/screen_uci.py` plays the windowed front end on the board as a
   UCI engine, through its keys, so the board's screen shows the game.
   `tools/lichess_engine.sh` runs it for lichess-bot, with the template
-  `tools/lichess-bot.yml`. [BOT.md](BOT.md) says how.
+  `tools/lichess-bot.yml`.
+  [BOT.md](https://github.com/MJoergen/nice_chess/blob/main/BOT.md)
+  says how.
 
 Built with nice_cpu V2.0, and checked on a MEGA65 R3 under
 NiceMonMEGA65 V2.0.1: `make board-test` passed, and in

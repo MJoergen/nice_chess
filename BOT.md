@@ -11,9 +11,11 @@ game as it is played.
 
 ## What it needs
 
-- The MEGA65 under NiceMonMEGA65's monitor, reached over its Ethernet
-  port or its debug UART, and a checkout of NiceMonMEGA65 (`NICEMON`,
-  `../NiceMonMEGA65` by default). See [README.md](README.md).
+- The MEGA65 under the monitor of NiceMonMEGA65 V3.3 or later, reached
+  over its Ethernet port or its debug UART, and a checkout of
+  NiceMonMEGA65, V3.3 or later, with its submodule nice_cpu
+  (`NICEMON`, `../NiceMonMEGA65` by default). See
+  [README.md](README.md#the-board-from-a-host).
 - nice_chess built: `make deps`, then `make all`. The bot plays
   `build/mega65/chess_screen.bin`, not a file on the SD card, and
   `build/mega65/chess_text.bin` if the windowed front end cannot go on.
