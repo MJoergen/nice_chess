@@ -13,6 +13,34 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
+## V1.4
+
+A fix of the windowed front end on the MEGA65. The engine and the
+text front end play as in V1.3.
+
+**What it needs**
+
+- The same as V1.3: the MEGA65 builds and the Nexys4DDR's need the
+  monitor of NiceMonMEGA65 V3.3 or later, and the builds for niceemu
+  the niceemu of nice_cpu V3.3. From the SD card, as before:
+  `RUN "nice_chess-V1.4.bin"`. Under V3.3.1, after a `CD` of BASIC,
+  `RUN "/nice_chess-V1.4.bin"`.
+
+**The windowed front end**
+
+- The rows below the board are blank. The screen has 32 rows from
+  NiceMonMEGA65 V3.2 on, and the board and the panel take the top 25:
+  in V1.3, BASIC's text stayed in the 7 rows below during the game
+  ([#33](https://github.com/MJoergen/nice_chess/issues/33)).
+
+**From a checkout**
+
+- `tools/board.py` reads and prints all 32 rows of the screen, and
+  `tools/screenshot.py` draws them, where 25. A dump for
+  `screenshot.py` has 2560 words of the screen, where 2000.
+
+Built with nice_cpu V3.3.
+
 ## V1.3 (2026-12-12)
 
 The builds for NiceMonMEGA65 V3.3, with nice_cpu V3.3. The engine and

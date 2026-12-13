@@ -294,7 +294,7 @@ on. A jump of one word halts the core of a monitor before V3.0, not of
 every older one. CLAUDE.md names the Nexys4DDR, remote play, and the
 monitor's version.
 
-## After V1.3
+## From V1.3 to V1.4
 
 **The rows below the board** (#33, `865ef6d`, 2026-12-13): the screen
 has 32 rows from nice_cpu V3.2 and NiceMonMEGA65 V3.2 on, and the
