@@ -23,15 +23,15 @@ release workflow sets `VERSION` to the tag.
 - An annotated tag, whose message is the tag's section of
   [RELEASE_NOTES.md](../RELEASE_NOTES.md).
 - A GitHub release with that section as its text, and two files:
-  - `nice_chess-V1.3.tar.gz`, with `nice_chess-V1.3/`:
-    - `mega65/nice_chess-V1.3.bin` and `mega65/nice_chess-text-V1.3.bin`,
+  - `nice_chess-V1.4.tar.gz`, with `nice_chess-V1.4/`:
+    - `mega65/nice_chess-V1.4.bin` and `mega65/nice_chess-text-V1.4.bin`,
       the windowed and the text front ends for the MEGA65, under
       NiceMonMEGA65's monitor, which loads them from the SD card by
       these long names;
-    - `niceemu/nice_chess-niceemu-V1.3.bin` and
-      `niceemu/nice_chess-text-niceemu-V1.3.bin`, the same front ends
+    - `niceemu/nice_chess-niceemu-V1.4.bin` and
+      `niceemu/nice_chess-text-niceemu-V1.4.bin`, the same front ends
       for niceemu, which do not run under the monitor;
-    - `nexys/nice_chess-nexys-V1.3.bin`, the minimal build for the
+    - `nexys/nice_chess-nexys-V1.4.bin`, the minimal build for the
       Nexys4DDR, under the monitor;
     - `linux-x86_64/nice_chess`, the text front end on the host,
       without asserts and linked statically, as a UCI engine;
@@ -128,8 +128,8 @@ unless given a name. It shows the section, asks before it makes the
 annotated tag with the section as its message, and asks again before it
 pushes. By hand:
 
-    git tag -a --cleanup=whitespace V1.3 -m "<the section>"
-    git push origin V1.3
+    git tag -a --cleanup=whitespace V1.4 -m "<the section>"
+    git push origin V1.4
 
 ## 7. The release workflow
 
@@ -140,16 +140,16 @@ creates the GitHub release with the section as its text, and the two
 files. Wait for it, and look at the release:
 
     gh run watch $(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId')
-    gh release view V1.3
+    gh release view V1.4
 
 If it failed on a passing cause, such as the network, rerun it with
-`gh run rerun`. Otherwise run `make dist VERSION=V1.3` on a checkout of
+`gh run rerun`. Otherwise run `make dist VERSION=V1.4` on a checkout of
 the tag, and create the release by hand, as release.yml does:
 
-    python3 tools/release.py section V1.3 > section.md
+    python3 tools/release.py section V1.4 > section.md
     tail -n +2 section.md > notes.md
-    gh release create V1.3 --verify-tag --title "$(head -n 1 section.md)" \
-       --notes-file notes.md build/dist/nice_chess-V1.3.tar.gz build/dist/SHA256SUMS
+    gh release create V1.4 --verify-tag --title "$(head -n 1 section.md)" \
+       --notes-file notes.md build/dist/nice_chess-V1.4.tar.gz build/dist/SHA256SUMS
 
 ## 8. The archive
 
@@ -157,11 +157,11 @@ Try the archive as a user gets it, on another Linux if one is at hand:
 download it, check the sum, and run the host build and a build for
 niceemu from it.
 
-    gh release download V1.3 --dir build/release/V1.3
-    (cd build/release/V1.3 && sha256sum -c SHA256SUMS && tar xzf nice_chess-V1.3.tar.gz)
-    printf 'go depth 3\nquit\n' | build/release/V1.3/nice_chess-V1.3/linux-x86_64/nice_chess
+    gh release download V1.4 --dir build/release/V1.4
+    (cd build/release/V1.4 && sha256sum -c SHA256SUMS && tar xzf nice_chess-V1.4.tar.gz)
+    printf 'go depth 3\nquit\n' | build/release/V1.4/nice_chess-V1.4/linux-x86_64/nice_chess
     printf 'go depth 3\nquit\n' | deps/niceemu-V3.3-x86_64-linux/niceemu --step-time \
-        build/release/V1.3/nice_chess-V1.3/niceemu/nice_chess-text-niceemu-V1.3.bin
+        build/release/V1.4/nice_chess-V1.4/niceemu/nice_chess-text-niceemu-V1.4.bin
 
 A tag is never moved, and a release is not deleted. A fix is the next
 release, or the release notes say what is wrong.

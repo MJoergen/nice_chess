@@ -49,10 +49,10 @@ On a PC, make the folder `NICE` in the root of the card and copy
 the MEGA65 and type at BASIC's `READY.`, with the release's tag, such
 as:
 
-    LOAD "nice_chess-V1.3.bin"
+    LOAD "nice_chess-V1.4.bin"
     SYS 0x8000
 
-`RUN "nice_chess-V1.3.bin"` does both.
+`RUN "nice_chess-V1.4.bin"` does both.
 
 ## On the Nexys4DDR
 
@@ -68,11 +68,11 @@ with `info string result` and the result, and `bestmove 0000`.
 
 ## Playing
 
-The board is on the 80×25 screen. Move with the cursor keys and
-RETURN, or type a move such as `e2e4` and RETURN. A promotion by the
-cursor keys is to a queen; for another piece, type the move, such as
-`e7e8n`. Space is RETURN, INST/DEL erases a typed move, and ESC drops
-a piece picked up or a typed move.
+The board is on the 80×32 screen, in the top 25 rows; the rows below
+are blank. Move with the cursor keys and RETURN, or type a move such as
+`e2e4` and RETURN. A promotion by the cursor keys is to a queen; for
+another piece, type the move, such as `e7e8n`. Space is RETURN, INST/DEL
+erases a typed move, and ESC drops a piece picked up or a typed move.
 
 The other keys are on the screen:
 
