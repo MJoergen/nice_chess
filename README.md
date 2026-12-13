@@ -49,10 +49,13 @@ On a PC, make the folder `NICE` in the root of the card and copy
 the MEGA65 and type at BASIC's `READY.`, with the release's tag, such
 as:
 
-    LOAD "nice_chess-V1.4.bin"
+    LOAD "nice_chess-V1.3.bin"
     SYS 0x8000
 
-`RUN "nice_chess-V1.4.bin"` does both.
+`RUN "nice_chess-V1.3.bin"` does both. From NiceMonMEGA65 V3.3.1 on,
+BASIC's `CD` sets the folder where the names start: after one, type a
+`/` before the name, as in `RUN "/nice_chess-V1.3.bin"`, or `CD "/"`
+first.
 
 ## On the Nexys4DDR
 

@@ -294,7 +294,7 @@ on. A jump of one word halts the core of a monitor before V3.0, not of
 every older one. CLAUDE.md names the Nexys4DDR, remote play, and the
 monitor's version.
 
-## From V1.3 to V1.4
+## After V1.3
 
 **The rows below the board** (#33, `865ef6d`, 2026-12-13): the screen
 has 32 rows from nice_cpu V3.2 and NiceMonMEGA65 V3.2 on, and the
@@ -303,3 +303,8 @@ front end wrote rows 0 to 24 only, so the text in rows 25 to 31 stayed
 during the game. It now blanks them once, at its start. The test
 `mega65_screen_full` starts it on a screen full of text, and the board
 tools read all 32 rows.
+
+**NiceMonMEGA65 V3.3.1** (2026-12-13): it changes nothing that the
+builds or the board tools use, so V3.3 or later stays what they need,
+and the pin of nice_cpu stays V3.3, which its core runs. The README
+says how to load after BASIC's new `CD`.

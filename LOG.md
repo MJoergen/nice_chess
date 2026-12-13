@@ -2,6 +2,25 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-13: NiceMonMEGA65 V3.3.1
+
+Does V3.3.1 ask for a change here? Its source was compared with V3.3's,
+for what the builds and the board tools use. No build was changed, and
+nothing was run on a board for this.
+
+- The core: nice_cpu V3.3 (`2b471bd`), as in V3.3, so `NICE_CPU_TAG`
+  stays.
+- The memory of a program: 88K words on the MEGA65 and 24K on the
+  Nexys4DDR, `LOAD`'s limits `0x1DC00` and `0xDC00`, and the 36 words
+  of stack, as before, so the budgets of `make size` stay.
+- The dispatch table is 1.11, where 1.10: entries 44 and 45, the
+  current folder, are new, at its end. The UDP entries, 16 to 19, which
+  `src/platform/net.nasm` calls, are the same.
+- The tools: `tools/nicemon.py` and `tools/lib/` are the same files.
+- BASIC: `LOAD` and `RUN` start in the folder that `CD` set, `NICE`
+  until then. The README says so. The board tools load over the debug
+  link, not from the card.
+
 ## 2026-12-12: The review of nicemon-v3.3
 
 A review of the branch before V1.3 gave 7 findings. What was measured
