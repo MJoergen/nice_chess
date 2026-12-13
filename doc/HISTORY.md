@@ -308,3 +308,8 @@ tools read all 32 rows.
 builds or the board tools use, so V3.3 or later stays what they need,
 and the pin of nice_cpu stays V3.3, which its core runs. The README
 says how to load after BASIC's new `CD`.
+
+**The boards** (2026-12-13): under NiceMonMEGA65 V3.3.1, `make
+release-check` passed on the R6, the minimal build's test on the
+Nexys4DDR, and `make board-remote` between the two: 119 plies, won by
+the R6 by checkmate.

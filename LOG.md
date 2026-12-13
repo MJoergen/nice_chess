@@ -5,8 +5,7 @@ Investigations made during the development (doc/HISTORY.md), newest first.
 ## 2026-12-13: NiceMonMEGA65 V3.3.1
 
 Does V3.3.1 ask for a change here? Its source was compared with V3.3's,
-for what the builds and the board tools use. No build was changed, and
-nothing was run on a board for this.
+for what the builds and the board tools use. No build was changed.
 
 - The core: nice_cpu V3.3 (`2b471bd`), as in V3.3, so `NICE_CPU_TAG`
   stays.
@@ -20,6 +19,11 @@ nothing was run on a board for this.
 - BASIC: `LOAD` and `RUN` start in the folder that `CD` set, `NICE`
   until then. The README says so. The board tools load over the debug
   link, not from the card.
+- On the boards, with the tools of the tag V3.3.1: `make
+  release-check` passes on the R6, where the board wins both games
+  against the host at 5000 nodes. `tests/mini.input` passes on the
+  Nexys4DDR, and `make board-remote` between the two: 119 plies, won by
+  the R6 by checkmate, in 165 seconds.
 
 ## 2026-12-12: The review of nicemon-v3.3
 

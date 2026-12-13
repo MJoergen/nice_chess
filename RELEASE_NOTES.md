@@ -13,7 +13,7 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
-## V1.4
+## V1.4 (2026-12-13)
 
 A fix of the windowed front end on the MEGA65. The engine and the
 text front end play as in V1.3.
@@ -39,7 +39,11 @@ text front end play as in V1.3.
   `tools/screenshot.py` draws them, where 25. A dump for
   `screenshot.py` has 2560 words of the screen, where 2000.
 
-Built with nice_cpu V3.3.
+Built with nice_cpu V3.3, and checked on a MEGA65 R6 under
+NiceMonMEGA65 V3.3.1: `make board-test` passed, and in
+`make board-match` the board won both games, by checkmate, with no
+illegal move. The minimal build's test passed on a Nexys4DDR under
+V3.3.1.
 
 ## V1.3 (2026-12-12)
 
