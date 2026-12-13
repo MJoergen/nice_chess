@@ -64,7 +64,7 @@
   On the host, `tools/remote_test.py` plays two of them against each
   other over the loopback, and `tools/peer_boards.py` two boards
   against one, in turn.
-- `ui/screen.c`: the windowed front end, on the 80x25 screen, for NICE
+- `ui/screen.c`: the windowed front end, on the 80x32 screen, for NICE
   only, and remote play by its keys, with `ui/remote.c`. Its keys are
   listed at the top of the file and on the screen.
   It copies the character ROM into the font RAM, writes the pieces over

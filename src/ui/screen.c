@@ -1,12 +1,12 @@
 /***************************************************************
- * screen.c: the windowed front end, on the 80x25 character screen.
+ * screen.c: the windowed front end, on the 80x32 character screen.
  *
  * The board takes the left half of the screen: 8x8 squares of 5
  * columns and 3 rows each, with the ranks in column 0 and the files
  * in row 24. The right half has the players and their clocks, the
  * state of the game,
  * what the engine is thinking, the moves, the move being typed, and
- * the keys.
+ * the keys. Both take rows 0 to 24, and the rows below are blank.
  *
  * The keys:
  *   Arrows          move the cursor on the board
@@ -126,6 +126,9 @@ enum
     PANEL       = 0x123,                      // The background of the rest
     TEXT        = 0xCCC, BRIGHT = 0xFFF, DIM = 0x89A, WARN = 0xFA4
 };
+
+// The rows of the board and of the right half: 8 of 3, and the files.
+#define BOARD_ROWS 25
 
 // The first column of the right half.
 #define PX 42
@@ -724,6 +727,15 @@ static void draw_net(void)
         s = buf;
     }
     draw_line(ROW_NET, COLOR(PANEL, net_open ? TEXT : DIM), s);
+}
+
+// Blanks the rows below the board, once: the monitor runs a program
+// with BASIC's text still on the screen, and draw_all writes only the
+// rows above.
+static void clear_below(void)
+{
+    for (int row = BOARD_ROWS; row < NICE_SCREEN_ROWS; ++row)
+        clear_to_end(0, row);
 }
 
 static void draw_all(void)
@@ -1730,6 +1742,7 @@ int main(void)
     live = platform_on_board();
     engine_book_seed(platform_seed());
     font_init();
+    clear_below();
     new_game();
 
     while (1)

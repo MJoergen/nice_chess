@@ -15,8 +15,8 @@ then a break ends the program's input, as the end of niceemu's input
 does. With -s, the screen is printed at the end, as niceemu --screen
 prints it, and with --color as niceemu --color does, so that a run on
 the board can be compared with one in niceemu. --dump FILE writes the
-screen's 2000 words, the font base, and the font RAM and the character
-ROM to FILE as niceemu -d 0xFFFF0000:2000 -d 0xFFFFFF86:1 -d
+screen's 2560 words, the font base, and the font RAM and the character
+ROM to FILE as niceemu -d 0xFFFF0000:2560 -d 0xFFFFFF86:1 -d
 0xFFFE0000:16384 prints them, for screenshot.py.
 
 LINK is how to reach the board, as NiceMonMEGA65's tools take it:
@@ -39,7 +39,8 @@ import sys
 import time
 
 SCREEN = 0xFFFF0000
-SCREEN_WORDS = 2000
+SCREEN_ROWS = 32
+SCREEN_WORDS = 80 * SCREEN_ROWS
 # The font base, the font RAM, and the character ROM (nice_cpu's DEVICES.md §1.8)
 FONT_RANGES = [(0xFFFFFF86, 1), (0xFFFE0000, 8192), (0xFFFE2000, 8192)]
 
@@ -136,7 +137,7 @@ class Board:
         return lines
 
     def screen(self) -> list[int]:
-        """The 2000 words of the screen. The core is paused for the
+        """The words of the screen. The core is paused for the
         read, and goes on afterwards."""
         nl = self.nicelink
         self.link.control(nl.PAUSE)
@@ -165,7 +166,7 @@ class Board:
 def screen_lines(words: list[int]) -> list[str]:
     """The screen as niceemu --screen prints it."""
     chars = "".join(chr(w & 0xFF) if 0x20 < w & 0xFF < 0x7F else " " for w in words)
-    rows = [chars[y * 80:(y + 1) * 80].rstrip() for y in range(25)]
+    rows = [chars[y * 80:(y + 1) * 80].rstrip() for y in range(SCREEN_ROWS)]
     while rows and not rows[-1]:
         rows.pop()
     return ["Screen:"] + [f"|{row}" for row in rows]
@@ -181,7 +182,7 @@ def color_lines(words: list[int]) -> list[str]:
     at its end."""
     rows = []
     last = 0
-    for y in range(25):
+    for y in range(SCREEN_ROWS):
         row = words[y * 80:(y + 1) * 80]
         chars = "".join(chr(w & 0xFF) if 0x20 < w & 0xFF < 0x7F else " " for w in row)
         if chars.strip():

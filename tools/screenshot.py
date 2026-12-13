@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""screenshot.py - draws niceemu's 80x25 screen as a PNG.
+"""screenshot.py - draws niceemu's 80x32 screen as a PNG.
 
 Usage: screenshot.py REPORT OUTPUT.png
 
 REPORT is what niceemu printed at the halt with
-    -d 0xFFFF0000:2000 -d 0xFFFFFF86:1 -d 0xFFFE0000:16384
-the 2000 words of the screen, the font base, and the font RAM and the
+    -d 0xFFFF0000:2560 -d 0xFFFFFF86:1 -d 0xFFFE0000:16384
+the 2560 words of the screen, the font base, and the font RAM and the
 character ROM (nice_cpu's DEVICES.md §1.8), or what board.py --dump wrote.
 (--color is not enough, as it leaves out the blanks at the end of each
 row, whatever their color.) The characters are drawn in the font that
@@ -20,7 +20,7 @@ import sys
 
 from PIL import Image
 
-COLS, ROWS, W, H = 80, 25, 16, 32
+COLS, ROWS, W, H = 80, 32, 16, 32
 SCREEN = 0xFFFF0000
 FONT_RAM, FONT_ROM, FONT_BASE = 0xFFFE0000, 0xFFFE2000, 0xFFFFFF86
 

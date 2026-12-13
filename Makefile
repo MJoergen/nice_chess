@@ -269,6 +269,16 @@ build/test/mon_%.bin: build/nice/monstub.bin build/mega65/%.bin
 	@mkdir -p $(@D)
 	cat $^ > $@
 
+# The same, with the screen full of text at the start, as BASIC may
+# leave it (tests/fullscreen.nasm).
+build/nice/fullscreen.bin: tests/fullscreen.nasm $(TOOLCHAIN)
+	@mkdir -p $(@D)
+	$(PYTHON) $(NICE_CPU)/assembler/niceasm.py -o $@ $<
+
+build/test/full_%.bin: build/nice/monstub.bin build/nice/fullscreen.bin build/mega65/%.bin
+	@mkdir -p $(@D)
+	cat $^ > $@
+
 build/test/nexys_%.bin: build/nice/monstub.bin build/nexys/%.bin
 	@mkdir -p $(@D)
 	cat $^ > $@
@@ -367,7 +377,7 @@ host-test: build/host/chess_text build/host/chess_mini build/host/chess_peer bui
 	@tools/runtest.sh host_matesuite_bn matesuite_bn tests/matesuite_bn.input host build/host/matesuite $(MATESUITE_NODES)
 
 nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perftsuite.bin $(PERFTSUITE) \
-           build/test/mon_chess_text.bin build/test/mon_chess_screen.bin \
+           build/test/mon_chess_text.bin build/test/mon_chess_screen.bin build/test/full_chess_screen.bin \
            build/nice/chess_mini.bin build/test/nexys_chess_mini.bin | $(NICEEMU)
 	@tools/runtest.sh nice_screen screen tests/screen.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_book screen_book tests/screen_book.keys screen build/nice/chess_screen.bin
@@ -380,6 +390,7 @@ nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perf
 	@tools/runtest.sh nice_book book tests/book.input nice build/nice/chess_text.bin
 	@tools/runtest.sh nice_perftsuite3 perftsuite3 $(PERFTSUITE) nice build/nice/perftsuite.bin
 	@tools/runtest.sh mega65_screen screen tests/screen.keys screen build/test/mon_chess_screen.bin
+	@tools/runtest.sh mega65_screen_full screen tests/screen.keys screen build/test/full_chess_screen.bin
 	@tools/runtest.sh mega65_screen_book screen_book tests/screen_book.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_clock screen_clock tests/screen_clock.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_ponder screen_ponder tests/screen_ponder.keys screen build/test/mon_chess_screen.bin
