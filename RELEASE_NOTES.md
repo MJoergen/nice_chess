@@ -13,6 +13,49 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
+## V1.5 (2026-12-20)
+
+The builds for NiceMonMEGA65 V4.0, with nice_cpu V4.0. The engine and
+the front ends play as in V1.4.
+
+**What it needs**
+
+- The MEGA65 builds and the Nexys4DDR's need the monitor of
+  NiceMonMEGA65 V4.0 or later, where V1.4 needed V3.3. They are built
+  with nice_cpu V4.0, at `0x40000`, where the monitor of V4.0 calls a
+  program: V1.4's files, at `0x8000`, do not run under it, and V1.5's
+  do not run under an older monitor. The builds were checked under
+  V4.0.1. From the SD card: `RUN "nice_chess-V1.5.bin"`, or
+  `LOAD "nice_chess-V1.5.bin"` and `SYS 0x40000`, where `SYS 0x8000`.
+- The builds for niceemu run in the niceemu of nice_cpu V4.0, the
+  window build for the windowed front end. A niceemu before V3.5 halts
+  at their first instruction with a small constant in one word.
+- The host build is for x86_64 Linux, linked statically.
+
+**The builds**
+
+- An instruction with a small constant is one word, from nice_cpu V3.5
+  on: the text front end has 17% less code, and a search of 200000
+  nodes takes 0.35% fewer steps, with the same move, score, and line.
+- On the board, 5 seconds a move are about 176000 nodes, where 175000.
+
+**From a checkout**
+
+- The board targets, `make board-test` and the others, need a checkout
+  of NiceMonMEGA65 V4.0 or later, with its submodule nice_cpu.
+- `make size` checks the builds against 120K words on the MEGA65 and
+  56K on the Nexys4DDR, where 88K and 24K, the RAM that the monitor of
+  V4.0 gives a program.
+- The Nexys4DDR's player of remote play takes a game to 448 plies, as
+  the front ends do, where 336.
+
+Built with nice_cpu V4.0, and checked on a MEGA65 R6 under
+NiceMonMEGA65 V4.0.1: `make board-test` passed, and in
+`make board-match` the board won one game by checkmate and drew the
+other by the 50-move rule, with no illegal move. The minimal build's
+test passed on a Nexys4DDR under V4.0.1, and `make board-remote`
+between the two.
+
 ## V1.4 (2026-12-13)
 
 A fix of the windowed front end on the MEGA65. The engine and the

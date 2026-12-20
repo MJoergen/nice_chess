@@ -313,3 +313,27 @@ says how to load after BASIC's new `CD`.
 release-check` passed on the R6, the minimal build's test on the
 Nexys4DDR, and `make board-remote` between the two: 119 plies, won by
 the R6 by checkmate.
+
+## From V1.4 to V1.5
+
+The work of 2026-12-20. The measurements are in LOG.md.
+
+**nice_cpu V4.0** (`3d4f5c8`): the pin was raised from V3.3, for
+NiceMonMEGA65 V4.0 and V4.0.1, whose cores run it. A program under a
+monitor is built at `0x40000`, where `0x8000`. From V3.5 on, an
+instruction with a small constant is one word: the text front end has
+17% less code, and a search takes 0.35% fewer steps, with the same
+moves.
+
+**NiceMonMEGA65 V4.0** (`3cf2561`): the board builds are for it, and
+the older monitors are no longer supported: a monitor of V4.0 does
+not call a program at `0x8000`, and an older one does not call one at
+`0x40000`. The monitor gives a program 120K words on the MEGA65 and
+56K on the Nexys4DDR, where 88K and 24K, and `make size` checks the
+new limits. The Nexys4DDR's peer keeps a history of 512 plies again,
+where 400, and its game goes to 448 plies.
+
+**The boards** (2026-12-20): under NiceMonMEGA65 V4.0.1, `make
+release-check` passed on the R6, the minimal build's test on the
+Nexys4DDR, and `make board-remote` between the two. 5 seconds a move
+are about 176000 nodes, where 175000, so the levels' tables stay.

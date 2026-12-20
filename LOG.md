@@ -2,6 +2,60 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-20: nice_cpu V4.0, and NiceMonMEGA65 V4.0.1
+
+NiceMonMEGA65 V4.0 runs a program at `0x40000`, where `0x8000`, with
+nice_cpu V4.0; V4.0.1 adds HTTPS, and pins the same nice_cpu.
+
+- The pin (`3d4f5c8`): nice_cpu V3.3 to V4.0. From V3.5 on, an
+  instruction with a small constant is one word. The text front end
+  for the MEGA65 has 19440 words of code and runtime, where 23546:
+  17% less. `go nodes 200000` from Kiwipete took 275317511 steps in
+  niceemu, where 276281281: 0.35% fewer, with the same move, score,
+  and principal variation.
+- The memory of a program (`3cf2561`): `0x40000` to `0x5DFFF`, 120K
+  words, on the MEGA65, and `0x40000` to `0x4DFFF`, 56K, on the
+  Nexys4DDR. `LOAD` writes no word from `0x5DC00` and `0x4DC00` up,
+  nor, on the MEGA65, in the TLS area of the client, `0x5C800` to
+  `0x5DBFF`. The 36 words of the monitor's routines and the 2 of
+  `SYS` are as before (monitor/README.md of V4.0.1). By `make size`:
+
+  | Build | Needs | Budget | Image end | Its limit |
+  |---|---:|---:|---:|---:|
+  | Text front end | 68783 | 122842 | 68584 | 116736 |
+  | Windowed front end | 69147 | 122842 | 68776 | 116736 |
+  | Minimal build | 21904 | 57306 | 21432 | 56320 |
+  | Peer, Nexys4DDR | 22340 | 57306 | 21868 | 56320 |
+
+  The peer's history of 400 plies, for the old limit `0xDC00`, is back
+  to 512, and a game with it goes to 448 plies, as in the front ends.
+- The tools of V4.0.1: `tools/lib/load.py` types `SYS 0x40000`, which
+  tools/board.py takes from it, and its functions are called as
+  before. The checkout was a clone of the tag V4.0.1, with its
+  submodule at nice_cpu V4.0; the main checkout was on a branch after
+  it.
+- On the boards, both under V4.0.1, over Ethernet: `make
+  release-check` passed on the R6. In its match, at 5000 nodes a move
+  for the host, the first game was a draw by the 50-move rule, and the
+  board won the second by checkmate, with no illegal move.
+  `tests/mini.input` passed on the Nexys4DDR, and `make board-remote`
+  between the two: 125 plies, won by the R6 by checkmate, in 171
+  seconds.
+- The nodes of 5 seconds on the R6, as on 2026-12-10: the same 50
+  positions, in three runs of tools/board.py, paired with niceemu's
+  steps for `go nodes N` of the board's N, over the 47 searches of
+  more than 370 ms:
+
+  | | min | 25% | median | 75% | max |
+  |---|---:|---:|---:|---:|---:|
+  | Nodes a second | 20683 | 32756 | 35196 | 36811 | 43361 |
+  | Steps a node, niceemu | 1190 | 1435 | 1520 | 1666 | 2723 |
+  | Steps a second, paired | 50.4M | 53.0M | 53.8M | 54.5M | 56.3M |
+
+  So 5 seconds a move is about 176000 nodes, 0.6% more than the
+  175000 of 2026-12-10, within the spread of the positions: `NODES`,
+  the levels' tables, and the 54 million steps a second stay.
+
 ## 2026-12-13: NiceMonMEGA65 V3.3.1
 
 Does V3.3.1 ask for a change here? Its source was compared with V3.3's,
