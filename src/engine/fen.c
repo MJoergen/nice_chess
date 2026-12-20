@@ -1,5 +1,6 @@
 /***************************************************************
- * fen.c: FEN strings and moves in coordinate notation.
+ * fen.c: FEN strings, the FEN the game started from, and moves in
+ * coordinate notation.
  *
  * Copyright (c) 2026 Michael Jørgensen. MIT license (see LICENSE).
  ***************************************************************/
@@ -7,6 +8,8 @@
 #include "internal.h"
 
 static const char piece_chars[] = "kqrbnp.PNBRQK"; // By piece + 6
+
+static char start_fen[ENGINE_FEN_MAX]; // The position the game started from
 
 static const char *skip_spaces(const char *s)
 {
@@ -155,6 +158,7 @@ int engine_set_fen(const char *fen, const char **end)
     if (is_attacked(king_of(-pos.side), -pos.side)) goto error;
 
     pos.hash = board_compute_hash();
+    engine_get_fen(start_fen);
     if (end)
         *end = s;
     return 0;
@@ -239,6 +243,15 @@ void engine_get_fen(char *buf)
     p = write_number(p, pos.fullmove);
     *p = '\0';
 } // end of engine_get_fen
+
+/***************************************************************
+ * engine_start_fen
+ ***************************************************************/
+void engine_start_fen(char *buf)
+{
+    for (int i = 0; (buf[i] = start_fen[i]) != '\0'; ++i)
+        ;
+}
 
 /***************************************************************
  * engine_move_to_str

@@ -287,6 +287,10 @@ build/nice/perftsuite.bin: $(ENGINE) $(HEADERS) tests/perftsuite.c $(TOOLCHAIN)
 	@mkdir -p $(@D)
 	$(NICEBUILD) $(NICEFLAGS) -D PERFT_MAX_DEPTH=3 -o $@ $(ENGINE) tests/perftsuite.c
 
+build/nice/sansuite.bin: $(ENGINE) $(HEADERS) tests/sansuite.c $(TOOLCHAIN)
+	@mkdir -p $(@D)
+	$(NICEBUILD) $(NICEFLAGS) -D SAN_MAX_DEPTH=1 -o $@ $(ENGINE) tests/sansuite.c
+
 # The glyphs of the pieces. pieces.h is in git, so that a build needs
 # no Pillow; make pieces draws it again after a change to mkpieces.py.
 pieces:
@@ -340,6 +344,10 @@ build/host/perftsuite: $(ENGINE) $(HEADERS) tests/perftsuite.c
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) tests/perftsuite.c
 
+build/host/sansuite: $(ENGINE) $(HEADERS) tests/sansuite.c
+	@mkdir -p $(@D)
+	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) tests/sansuite.c
+
 build/host/searchsuite: $(ENGINE) $(HEADERS) tests/searchsuite.c
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) tests/searchsuite.c
@@ -360,7 +368,7 @@ build/test/mini_cr.input: tests/mini.input
 	@mkdir -p $(@D)
 	awk '{ printf "%s%s", $$0, NR % 2 ? "\r" : "\r\n" }' $< > $@
 
-host-test: build/host/chess_text build/host/chess_mini build/host/chess_peer build/host/perftsuite build/host/searchsuite build/host/matesuite $(PERFTSUITE) $(SEARCHSUITE) build/test/mini_cr.input
+host-test: build/host/chess_text build/host/chess_mini build/host/chess_peer build/host/perftsuite build/host/sansuite build/host/searchsuite build/host/matesuite $(PERFTSUITE) $(SEARCHSUITE) build/test/mini_cr.input
 	@tools/runtest.sh host_text text tests/text.input host build/host/chess_text
 	@tools/runtest.sh host_search search tests/search.input host build/host/chess_text
 	@tools/runtest.sh host_search_end search_end tests/search_end.input host build/host/chess_text
@@ -372,11 +380,13 @@ host-test: build/host/chess_text build/host/chess_mini build/host/chess_peer bui
 	@$(PYTHON) tools/remote_talk.py host_remote_talk tests/remote_talk.input build/host/chess_text
 	@$(PYTHON) tools/peer_boards.py build/host/chess_peer
 	@tools/runtest.sh host_perftsuite4 perftsuite4 $(PERFTSUITE) host build/host/perftsuite 4
+	@tools/runtest.sh host_san san tests/san.input host build/host/sansuite
+	@tools/runtest.sh host_san2 san2 $(PERFTSUITE) host build/host/sansuite 2
 	@tools/runtest.sh host_searchsuite searchsuite $(SEARCHSUITE) host build/host/searchsuite 10000
 	@tools/runtest.sh host_matesuite matesuite tests/matesuite.input host build/host/matesuite $(MATESUITE_NODES)
 	@tools/runtest.sh host_matesuite_bn matesuite_bn tests/matesuite_bn.input host build/host/matesuite $(MATESUITE_NODES)
 
-nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perftsuite.bin $(PERFTSUITE) \
+nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perftsuite.bin build/nice/sansuite.bin $(PERFTSUITE) \
            build/test/mon_chess_text.bin build/test/mon_chess_screen.bin build/test/full_chess_screen.bin \
            build/nice/chess_mini.bin build/test/nexys_chess_mini.bin | $(NICEEMU)
 	@tools/runtest.sh nice_screen screen tests/screen.keys screen build/nice/chess_screen.bin
@@ -389,6 +399,8 @@ nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perf
 	@tools/runtest.sh nice_search_end search_end tests/search_end.input nice build/nice/chess_text.bin
 	@tools/runtest.sh nice_book book tests/book.input nice build/nice/chess_text.bin
 	@tools/runtest.sh nice_perftsuite3 perftsuite3 $(PERFTSUITE) nice build/nice/perftsuite.bin
+	@tools/runtest.sh nice_san san tests/san.input nice build/nice/sansuite.bin
+	@tools/runtest.sh nice_san1 san1 $(PERFTSUITE) nice build/nice/sansuite.bin
 	@tools/runtest.sh mega65_screen screen tests/screen.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_full screen tests/screen.keys screen build/test/full_chess_screen.bin
 	@tools/runtest.sh mega65_screen_book screen_book tests/screen_book.keys screen build/test/mon_chess_screen.bin

@@ -59,6 +59,11 @@ int engine_set_fen(const char *fen, const char **end);
 // Writes the position as FEN to buf, at least ENGINE_FEN_MAX bytes.
 void engine_get_fen(char *buf);
 
+// Writes the position the game started from, that of the last
+// engine_set_fen or engine_new_game, as FEN to buf, at least
+// ENGINE_FEN_MAX bytes.
+void engine_start_fen(char *buf);
+
 // The piece on a square, file and rank 0 to 7 (0, 0 is a1).
 int engine_piece_at(int file, int rank);
 
@@ -80,6 +85,23 @@ move_t engine_parse_move(const char *s, const char **end);
 
 // Writes a move in coordinate notation to buf, at least 6 bytes.
 void engine_move_to_str(move_t move, char *buf);
+
+// The longest move in SAN, such as Qh4xe1+, with the final zero.
+#define ENGINE_SAN_MAX 8
+
+// Writes a legal move of the position in standard algebraic notation
+// (SAN), as PGN has it, such as Nf3, exd5, O-O, e8=Q, or Rad1+, to
+// buf, at least ENGINE_SAN_MAX bytes.
+void engine_move_to_san(move_t move, char *buf);
+
+// Parses a move in SAN and returns the legal move it names, or 0 if
+// it names none, or more than one. It also takes 0-0, the square a
+// piece comes from where SAN does not need it (so e2e4 too), a
+// capture without x, a - between the squares, a promotion without =,
+// and any of !?+# after the move. A pawn's capture needs the file
+// the pawn comes from. If end is not NULL, it gets a pointer to the
+// first character after the move.
+move_t engine_parse_san(const char *s, const char **end);
 
 // The squares a move goes from and to, as file + 8 * rank (0 is a1,
 // 63 is h8).

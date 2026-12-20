@@ -9,7 +9,12 @@
   - `makemove.c`: make and undo, which keep the evaluation's sums, the
     king squares, the piece lists, and the Zobrist key up to date, and
     the null move.
-  - `fen.c`: FEN input and output, and moves in coordinate notation.
+  - `fen.c`: FEN input and output, the FEN the game started from,
+    and moves in coordinate notation.
+  - `san.c`: moves in standard algebraic notation (SAN), as PGN has
+    them, out and in. `tests/sansuite.c` checks it: the cases of
+    `tests/san.input`, and a round trip of every move of the perft
+    suite's positions, to depth 2 on the host and 1 in niceemu.
   - `eval.c`: the evaluation, by material and piece-square tables,
     and a mop-up term against a bare king.
   - `search.c`: the search, by iterative deepening, with a principal
