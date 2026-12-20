@@ -114,6 +114,11 @@ int engine_make_move(move_t move);
 // Takes back the last move. Returns 0, or -1 if there is none.
 int engine_undo(void);
 
+// The moves of the game since its first position (engine_start_fen),
+// at most ENGINE_MAX_GAME, to out. Returns their number.
+#define ENGINE_MAX_GAME 512
+int engine_game_moves(move_t *out);
+
 // Whether the game has ended, and how (ENGINE_PLAYING if not).
 int engine_result(void);
 

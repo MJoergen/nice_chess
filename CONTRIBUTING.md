@@ -82,7 +82,9 @@ directory that is not there; in niceemu under nice_cpu's stand-in for
 a monitor, which has no files; and under NiceMonMEGA65's own ROM in
 niceemu, on a fresh FAT32 card image (`tools/card.sh`), with the
 folder `NICE/CHESS` or without it, whose files mtools reads back
-afterwards. The last needs the ROM,
+afterwards. `tools/check_pgn.py` replays the PGN files written there
+with python-chess, if it is installed (`pip install chess`), and is
+skipped without it. The last needs the ROM,
 `build/rom_test.bin` of a checkout of NiceMonMEGA65 (`make
 build/rom_test.bin` there; `NICEROM=FILE` names another), and
 `mkfs.fat` and mtools (`dosfstools` and `mtools` on Debian and

@@ -6,6 +6,7 @@
  ***************************************************************/
 
 #include <nice.h>
+#include <time.h>
 #include "platform.h"
 
 uint32_t platform_micros(void)
@@ -324,6 +325,11 @@ int platform_dir_next(int handle, char *name, int size)
 }
 
 #endif
+
+long long platform_time(void)
+{
+    return (long long) time(0);
+}
 
 const char *platform_folder(void)
 {

@@ -257,6 +257,14 @@ int platform_dir_open(void)
     return r == PLATFORM_E_NOFILE ? PLATFORM_E_NOFOLDER : r;
 }
 
+long long platform_time(void)
+{
+    const char *e = getenv("SOURCE_DATE_EPOCH");
+    if (e && *e)
+        return strtoll(e, 0, 10);
+    return (long long) time(0);
+}
+
 const char *platform_folder(void)
 {
     const char *d = getenv("NICE_CHESS_DIR");

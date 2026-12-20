@@ -68,6 +68,15 @@ int engine_undo(void)
     return 0;
 }
 
+_Static_assert(MAX_HISTORY <= ENGINE_MAX_GAME, "a game fits in ENGINE_MAX_GAME");
+
+int engine_game_moves(move_t *out)
+{
+    for (int i = 0; i < pos.ply; ++i)
+        out[i] = hist[i].move;
+    return pos.ply;
+}
+
 /***************************************************************
  * engine_result
  ***************************************************************/

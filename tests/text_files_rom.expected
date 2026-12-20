@@ -4,12 +4,50 @@ Loaded one.fen
 rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
 Loaded two.fen
 rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1
-Cannot save x.pgn: A file of positions ends in .fen.
+Saved game.pgn
+Cannot load game.pgn: Only positions load, from .fen files.
+Cannot save x.txt: A name ends in .fen or .pgn.
 Cannot save "": Not a valid name.
 Cannot load none.fen: No such file.
 Cannot load bad.fen: The file has no valid FEN.
+Saved long.fen
+Saved long.pgn
 card bad.fen 18
 card> this is not a FEN
+card game.pgn 201
+card> [Event "Casual game"]
+card> [Site "?"]
+card> [Date "????.??.??"]
+card> [Round "-"]
+card> [White "?"]
+card> [Black "?"]
+card> [Result "*"]
+card> [SetUp "1"]
+card> [FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"]
+card> 
+card> 1... e5 2. Nf3 *
+card> 
+card long.fen 53
+card> 3k4/2p3p1/1pR2p2/3p1B1P/3P1PP1/7K/5q2/5b2 w - - 9 55
+card long.pgn 759
+card> [Event "Casual game"]
+card> [Site "?"]
+card> [Date "????.??.??"]
+card> [Round "-"]
+card> [White "?"]
+card> [Black "?"]
+card> [Result "0-1"]
+card> 
+card> 1. Nf3 d5 2. d4 e6 3. Nc3 Bb4 4. Be3 Nc6 5. Rc1 f6 6. a3 Ba5 7. b4 Nxb4 8. axb4
+card> Bxb4 9. Qd2 Qe7 10. Rd1 Qd6 11. g3 Qc6 12. Ne4 Bxd2+ 13. Nexd2 b6 14. Rc1 Ne7
+card> 15. Bg2 Qc3 16. O-O Nf5 17. Nb1 Qb2 18. Nbd2 Kd7 19. Rfd1 Kd8 20. c4 Re8 21.
+card> Rb1 Qc2 22. Rbc1 Nxe3 23. Rxc2 Nxc2 24. Rc1 Nb4 25. cxd5 exd5 26. Rb1 Rxe2 27.
+card> Rxb4 Be6 28. Bf1 a5 29. Rb5 Rxd2 30. Nxd2 Ke7 31. Bd3 Ra7 32. Bxh7 a4 33. Bd3
+card> a3 34. Kg2 a2 35. Nb3 Ra3 36. h4 Rxb3 37. Rxb3 a1=Q 38. h5 Qd1 39. Rc3 Kd8 40.
+card> Bg6 Qa4 41. Re3 Bd7 42. Rd3 Bb5 43. Rd2 Qa8 44. Rc2 Qa1 45. Rd2 Bc4 46. Bf5 Qc1
+card> 47. Rc2 Qf1+ 48. Kh2 Be2 49. f4 Bf3 50. g4 Bd1 51. Rc6 Be2 52. Kg3 Qf3+ 53. Kh4
+card> Qf2+ 54. Kh3 Bf1# 0-1
+card> 
 card one.fen 57
 card> rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
 card two.fen 60

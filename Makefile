@@ -376,7 +376,9 @@ test: host-test nice-test tools-test file-test
 # (runtest.sh's kind rom), on a fresh FAT32 card (tools/card.sh) with the
 # folder NICE/CHESS, or without it, if there is a ROM (NICEROM) and
 # mkfs.fat and mtools; else those are skipped. tests/bad.fen is in the
-# folder for the loads that fail.
+# folder for the loads that fail, and tests/mate.fen for a game that
+# ends at once. tools/check_pgn.py checks the PGN files by python-chess,
+# if it is there.
 build/host/filetest: tests/filetest.c src/platform/host.c src/platform/platform.h
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -o $@ tests/filetest.c src/platform/host.c
@@ -394,7 +396,8 @@ build/test/screen_%_rom.input: tests/screen_%.keys
 	@mkdir -p $(@D)
 	{ printf 'sys 0x40000\r'; cat $<; printf 'qhalt\r'; } > $@
 
-FILES_ROM = build/test/text_files_rom.input build/test/screen_files_rom.input build/test/screen_nofolder_rom.input
+FILES_ROM = build/test/text_files_rom.input build/test/screen_files_rom.input build/test/screen_nofolder_rom.input \
+            build/test/screen_pgn_rom.input
 ROMRUN = NICEROM=$(NICEROM) SDCARD=build/test/card.img tools/runtest.sh
 
 file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin build/test/mon_filetest.bin \
@@ -403,7 +406,8 @@ file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin b
 	@NICE_CHESS_DIR=build/test/files tools/runtest.sh host_files files /dev/null host build/host/filetest
 	@NICE_CHESS_DIR=build/test/nofolder tools/runtest.sh host_files_nofolder files_nofolder /dev/null host build/host/filetest
 	@rm -rf build/test/files && mkdir -p build/test/files && cp tests/bad.fen build/test/files/
-	@NICE_CHESS_DIR=build/test/files tools/runtest.sh host_text_files text_files tests/text_files.input host build/host/chess_text
+	@NICE_CHESS_DIR=build/test/files SOURCE_DATE_EPOCH=0 tools/runtest.sh host_text_files text_files tests/text_files.input host build/host/chess_text
+	@tools/check_pgn.py build/test/files/*.pgn
 	@tools/runtest.sh mega65_files_none files_none /dev/null nice build/test/mon_filetest.bin
 	@tools/runtest.sh mega65_screen_nofiles screen_nofiles tests/screen_nofolder.keys screen build/test/mon_chess_screen.bin
 	@missing=; for t in mkfs.fat mmd mcopy mdir mtype; do command -v $$t > /dev/null || missing="$$missing $$t"; done; \
@@ -417,6 +421,8 @@ file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin b
 	    tools/card.sh build/test/card.img tests/bad.fen && $(ROMRUN) mega65_text_files text_files_rom build/test/text_files_rom.input rom build/mega65/chess_text.bin || exit 1; \
 	    tools/card.sh build/test/card.img && $(ROMRUN) mega65_screen_files screen_files build/test/screen_files_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_screen_nofolder screen_nofolder build/test/screen_nofolder_rom.input rom build/mega65/chess_screen.bin || exit 1; \
+	    tools/card.sh build/test/card.img tests/mate.fen && $(ROMRUN) mega65_screen_pgn screen_pgn build/test/screen_pgn_rom.input rom build/mega65/chess_screen.bin || exit 1; \
+	    rm -rf build/test/pgn && mkdir -p build/test/pgn && mcopy -i build/test/card.img '::NICE/CHESS/*.pgn' build/test/pgn/ && tools/check_pgn.py build/test/pgn/*.pgn || exit 1; \
 	fi
 
 # The tests of the tools: tools/test_*.py.

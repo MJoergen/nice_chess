@@ -1,0 +1,40 @@
+position 6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1
+loaded mate.fen
+move a1a8
+result Checkmate. White wins.
+saved games.pgn
+saved g.pgn
+files It is there: Enter again replaces it.
+saved g.pgn
+fen R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1
+card games.pgn 261
+card> [Event "Casual game"]
+card> [Site "?"]
+card> [Date "????.??.??"]
+card> [Round "-"]
+card> [White "Player"]
+card> [Black "nice_chess VERSION, strength 1"]
+card> [Result "1-0"]
+card> [SetUp "1"]
+card> [FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+card> [TimeControl "180+2"]
+card> 
+card> 1. Ra8# { [%clk 0:03:02] } 1-0
+card> 
+card g.pgn 261
+card> [Event "Casual game"]
+card> [Site "?"]
+card> [Date "????.??.??"]
+card> [Round "-"]
+card> [White "Player"]
+card> [Black "nice_chess VERSION, strength 1"]
+card> [Result "1-0"]
+card> [SetUp "1"]
+card> [FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+card> [TimeControl "180+2"]
+card> 
+card> 1. Ra8# { [%clk 0:03:02] } 1-0
+card> 
+card mate.fen 34
+card> 6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1
+exit 0

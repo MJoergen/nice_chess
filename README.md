@@ -89,7 +89,8 @@ The other keys are on the screen:
 - O: the opening book on or off.
 - P: pondering on or off.
 - Z: set up a position (Setting up a position, below).
-- W: save the position, or load one (Positions in files, below).
+- W: save the position or the game, or load a position (Positions and
+  games in files, below).
 - L: play another board over the network (Remote play, below).
 - ESC: make the engine move now.
 - Q: clear the screen and return to BASIC.
@@ -190,24 +191,44 @@ game. U takes back moves to the position, not before it. N starts a
 new game from the opening position. The clock stops during the setup,
 and Z is off in remote play.
 
-### Positions in files
+### Positions and games in files
 
-W opens the panel of the files, in place of the game's: the positions
-saved in the folder `NICE/CHESS` of the SD card, which are files of
-FEN that end in `.fen`. The panel needs that folder: make it on the
-card with a PC, as the folders `NICE` and `CHESS` in it. Without it, W
-says so, and does not open.
+The files are in the folder `NICE/CHESS` of the SD card: positions as
+FEN, in files that end in `.fen`, and games as PGN, in files that end
+in `.pgn`. Make the folder on the card with a PC, as the folders `NICE`
+and `CHESS` in it. Without it, W says so, and does not open.
 
-- The cursor keys up and down choose a file, and RETURN loads it. The
-  game from the position is a new game, as after a setup.
-- Typing a name, of the letters, the digits, `-`, and `_`, and RETURN
-  saves the position as that name and `.fen`. A file that is there is
-  replaced only after a second RETURN. INST/DEL erases a letter.
+W opens the panel of the files, in place of the game's. It lists the
+positions.
+
+- The cursor keys up and down choose a position, and RETURN loads it.
+  The game from the position is a new game, as after a setup.
+- Typing a name, of up to 16 letters, digits, `-`, and `_`, and RETURN
+  saves the position as that name and `.fen`.
+- The cursor keys left and right change what RETURN saves: the
+  position, or the game as that name and `.pgn`. The panel keeps the
+  choice.
+- A file that is there is replaced only after a second RETURN.
+  INST/DEL erases a letter.
 - ESC erases the name, or closes the panel.
 
 The clock stops while the panel is open, and loading is off in remote
 play. A file of FEN made on a PC can be loaded too: the first line of
-the file that is not blank is its FEN.
+the file that is not blank is its FEN. Games do not load.
+
+At the end of each game, the game is added to the end of
+`NICE/CHESS/games.pgn`. The panel's message says so, or why it was not.
+
+A game's PGN has the Seven Tag Roster:
+- Event is "Casual game", Site is "?", and Round is "-".
+- Date is the date of the MEGA65's real-time clock.
+- White and Black are "Player", the engine with its version and level
+  or strength, or in remote play, the other board's address.
+
+A game from a set-up or loaded position also has the tags SetUp and
+FEN. A game under a time control has TimeControl, and the clock after
+each move as `[%clk H:MM:SS]`. A game lost on time, or that the other
+board left, has Termination.
 
 ## The text front end
 
@@ -221,7 +242,10 @@ The text front end writes moves in coordinate notation, as UCI does.
 
 `save NAME` writes the position to the file `NAME.fen` of
 `NICE/CHESS` on the card, and `load NAME` sets up the position of that
-file, as `fen` does. A name with an extension must end in `.fen`.
+file, as `fen` does. `save NAME.pgn` writes the game as PGN: the moves
+since the last `new` or `fen`, with the players "?" and no clocks. A
+name with an extension must end in `.fen` or `.pgn`.
+
 `go` makes the engine move: 5 seconds on the board. `go depth 4` or `go nodes 20000` are quicker. `book on` makes
 `go` play from the opening book, where the position is in it, and
 `book` lists its moves.

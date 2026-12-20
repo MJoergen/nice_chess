@@ -110,6 +110,11 @@ enum
     PLATFORM_E_NOFOLDER = -101  // No folder: NICE/CHESS, or NICE_CHESS_DIR
 };
 
+// The time of day, as seconds since 1970-01-01, or -1 if the clock
+// holds no time. On the host, SOURCE_DATE_EPOCH, if it is set, so that
+// tests are the same each day.
+long long platform_time(void);
+
 // The folder, for the messages: "NICE/CHESS" on the card, or the
 // directory on a PC.
 const char *platform_folder(void);

@@ -59,13 +59,17 @@
  *   Up, Down        choose a file
  *   Enter           load it: a new game from it, as from a setup; not
  *                   in remote play
- *   a-z 0-9 - _     type a name; Enter then saves the position as
- *                   NAME.fen, and replaces a file of that name only
- *                   after a second Enter
+ *   a-z 0-9 - _     type a name, of up to 16; Enter then saves the
+ *                   position as NAME.fen, or the game as NAME.pgn, and
+ *                   replaces a file of that name only after a second
+ *                   Enter
+ *   Left, Right     save the position or the game (kept)
  *   Del             erase a letter of the name
  *   Esc             erase the name, or close the panel
- * The clock stops while the panel is open. The console gets "saved
- * NAME", "loaded NAME", and the panel's messages, as "files TEXT".
+ * The clock stops while the panel is open. At the end of a game, it is
+ * added to games.pgn (files_save_pgn), with the clocks under a time
+ * control. The console gets "saved NAME", "loaded NAME", and the
+ * panel's messages, as "files TEXT".
  *
  * Remote play (remote.h): with another board chosen by L, N asks it
  * for a game, with this board playing the side the player has, and
@@ -201,6 +205,7 @@ enum
 
 static move_t played[MAX_PLAYED];  // The moves of the game
 static char   played_san[MAX_PLAYED][ENGINE_SAN_MAX]; // And in SAN
+static uint32_t played_clk[MAX_PLAYED]; // The mover's seconds left after it
 
 static void copy_san(char *to, const char *from)
 {
@@ -225,7 +230,9 @@ static int    filing;              // W: the panel of the files is open
 #define MAX_FILES 32
 static char   f_names[MAX_FILES][FILES_NAME_MAX]; // The .fen files, sorted
 static int    f_n, f_sel, f_top;   // Their number, the one chosen, the first shown
-static char   f_typed[FILES_NAME_MAX - 4]; // The name being typed, without .fen
+#define NAME_TYPED 16               // The longest name typed, without .fen
+static char   f_typed[NAME_TYPED + 1]; // The name being typed
+static int    f_game;              // Save the game as .pgn, not the position
 static int    f_n_typed;
 static int    f_replace;           // Enter again replaces the file of the name
 static char   msg_buf[48];
@@ -839,13 +846,14 @@ static void draw_files(void)
     }
     draw_line(ROW_NET, COLOR(PANEL, TEXT), "");
     f_typed[f_n_typed] = '\0';
-    int col = put_str(PX, ROW_INPUT, COLOR(PANEL, DIM), "Save as: ");
+    int col = put_str(PX, ROW_INPUT, COLOR(PANEL, DIM), f_game ? "Save game as: " : "Save position as: ");
     int end = put_str(col, ROW_INPUT, COLOR(PANEL, BRIGHT), f_typed);
-    clear_to_end(put_str(end, ROW_INPUT, COLOR(PANEL, DIM), f_n_typed ? ".fen" : ""), ROW_INPUT);
+    clear_to_end(put_str(end, ROW_INPUT, COLOR(PANEL, DIM), !f_n_typed ? "" : f_game ? ".pgn" : ".fen"),
+                 ROW_INPUT);
     set_cursor(1, end, ROW_INPUT);
     draw_line(ROW_MSG, COLOR(PANEL, WARN), message);
-    draw_help("Up/Down choose  Enter load  Esc close", "Or type a name, and Enter: save the",
-              "position as NAME.fen. Del erases.", "");
+    draw_help("Up/Down choose  Enter load  Esc close", "Or type a name, and Enter: save it.",
+              "Left/Right: save the position or game.", "Del erases a letter.");
 }
 
 static void draw_all(void)
@@ -997,15 +1005,26 @@ static void clear_selection(void)
 }
 
 // Writes the result of the game to the console.
+static void autosave(void);
+
 static void log_result(void)
 {
     console_print("result ");
     console_print(status_text(game_result()));
     console_putc('\n');
+    autosave();
 }
 
 static void ponder_hit(void);
 static void remote_moved(int side, move_t m);
+
+// Keeps the seconds left on the clock of side, 0 white or 1 black, which
+// has just moved, for the PGN's [%clk].
+static void record_clock(int side)
+{
+    uint32_t limit = clock_limit(side);
+    played_clk[n_played - 1] = limit > clock_secs[side] ? limit - clock_secs[side] : 0;
+}
 
 // Plays a move, unless the mover's time ran out first, and gives the
 // mover the increment. While the engine ponders, the player's move is
@@ -1034,6 +1053,7 @@ static void play(move_t m)
     copy_san(played_san[n_played], san);
     played[n_played++] = m;
     clock_bonus[side] += controls[control].inc;
+    record_clock(side);
     snapshot(&view);
     log_move(m);
     if (game_result() != ENGINE_PLAYING)
@@ -1278,6 +1298,7 @@ static void ponder_hit(void)
     copy_san(played_san[n_played], expected_san);
     played[n_played++] = expected;
     clock_bonus[view.side < 0] += controls[control].inc;
+    record_clock(view.side < 0);
     log_move(expected);
     view = view_next;
     clock_switch();
@@ -1989,7 +2010,7 @@ static void open_files(void)
         int len = 0;
         while (name[len])
             ++len;
-        if (f_n == MAX_FILES || len >= FILES_NAME_MAX || !files_is_fen(name))
+        if (f_n == MAX_FILES || len >= FILES_NAME_MAX || files_kind(name) != FILES_FEN)
             continue;
         int i = f_n++;
         for (; i > 0 && name_before(name, f_names[i - 1]); --i)
@@ -2020,24 +2041,94 @@ static void file_done(const char *what, const char *What, const char *name)
     message = msg_buf;
 }
 
+// The game's result for the PGN, and its Termination.
+static const char *pgn_result(const char **termination)
+{
+    *termination = 0;
+    switch (game_result())
+    {
+        case ENGINE_CHECKMATE:  return view.side > 0 ? "0-1" : "1-0";
+        case ENGINE_STALEMATE:
+        case ENGINE_FIFTY:
+        case ENGINE_REPETITION:
+        case RESULT_AGREED:     return "1/2-1/2";
+        case RESULT_TIME:       *termination = "time forfeit";
+                                return flagged == 1 ? "0-1" : "1-0";
+        case RESULT_RESIGN:     return r_loser > 0 ? "0-1" : "1-0";
+        case RESULT_BYE:        *termination = "abandoned"; return "*";
+        case RESULT_ERROR:      *termination = "rules infraction"; return "*";
+        default:                return "*";
+    }
+}
+
+// The name of a player in the PGN: the other board's address, the
+// engine's with its version and level or strength, or "Player".
+static void pgn_player(char *buf, int color)
+{
+    if (r_game && color != human)
+        remote_ip_to_str(remote_peer(), buf);
+    else if (engine_plays(color))
+    {
+        char *p = fmt_str(fmt_str(buf, "nice_chess "), nice_chess_version);
+        if (control)
+            fmt_uint(fmt_str(p, ", strength "), (uint32_t) strength);
+        else
+            fmt_uint(fmt_str(p, ", level "), (uint32_t) level);
+    }
+    else
+        fmt_str(buf, "Player");
+}
+
+// Writes the game as PGN to the file, or adds it at its end.
+static int save_game(const char *name, int append)
+{
+    char white[64], black[64], tc[24], fen[ENGINE_FEN_MAX];
+    pgn_player(white, 1);
+    pgn_player(black, -1);
+    fmt_uint(fmt_str(fmt_uint(tc, controls[control].base), "+"), controls[control].inc);
+    engine_start_fen(fen);
+    files_game_t g;
+    g.white = white;
+    g.black = black;
+    g.result = pgn_result(&g.termination);
+    g.time_control = control ? tc : 0;
+    g.start_fen = fen;
+    g.san = (const char (*)[ENGINE_SAN_MAX]) played_san;
+    g.clk = control ? played_clk : 0;
+    g.n = n_played;
+    return files_save_pgn(name, &g, append);
+}
+
+// At the end of a game: adds it to games.pgn, if there are files.
+static void autosave(void)
+{
+    int r = save_game("games.pgn", 1);
+    if (r == 0)
+    {
+        console_print("saved games.pgn\n");
+        message = "The game is added to games.pgn.";
+    }
+    else if (r != PLATFORM_E_NOFILES)
+        file_error(r);
+}
+
 static void save_file(void)
 {
     char name[FILES_NAME_MAX];
     f_typed[f_n_typed] = '\0';
-    int r = files_name(f_typed, name);
+    int r = files_name(f_typed, f_game ? ".pgn" : ".fen", name);
     if (r)
     {
         file_error(r);
         return;
     }
-    for (int i = 0; i < f_n && !f_replace; ++i)
-        if (same(f_names[i], name))
-        {
-            f_replace = 1;
-            file_message("It is there: Enter again replaces it.");
-            return;
-        }
-    r = files_save_fen(name);
+    if (!f_replace && files_exists(name))
+    {
+        f_replace = 1;
+        file_message("It is there: Enter again replaces it.");
+        return;
+    }
+    r = f_game ? save_game(name, 0) : files_save_fen(name);
     if (r)
     {
         file_error(r);
@@ -2051,7 +2142,7 @@ static void load_file(void)
 {
     if (r_game || r_asked)
     {
-        message = "Not in remote play.";
+        file_message("Not in remote play.");
         return;
     }
     int r = files_load_fen(f_names[f_sel]);
@@ -2077,6 +2168,9 @@ static void files_key(int k)
             if (f_sel > 0)
                 --f_sel;
             break;
+        case K_LEFT: case K_RIGHT:
+            f_game = !f_game;
+            break;
         case K_DOWN:
             if (f_sel + 1 < f_n)
                 ++f_sel;
@@ -2101,7 +2195,7 @@ static void files_key(int k)
             break;
         default:
             if (((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9') || k == '-' || k == '_')
-                    && f_n_typed + 1 < (int) sizeof f_typed)
+                    && f_n_typed < NAME_TYPED)
                 f_typed[f_n_typed++] = (char) k;
             else
                 message = "A name has a-z, 0-9, - and _.";

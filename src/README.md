@@ -22,7 +22,8 @@
     quiescence, and move ordering with a history table.
   - `tt.c`: the transposition table.
   - `perft.c`: perft.
-  - `game.c`: the game as the front ends see it, and its result.
+  - `game.c`: the game as the front ends see it: its moves since its
+    first position, and its result.
   - `book.c`: the opening book, a table sorted by the Zobrist key.
     `book.txt` has its lines, from which `tools/mkbook.c` makes the
     table, `build/gen/book_data.c`, with the engine's own keys.
@@ -38,14 +39,16 @@
   card, through the monitor's file entries and the stubs of `fs.nasm`.
   `tests/filetest.c` tests them (`make file-test`). A missing folder is
   an error of its own, `PLATFORM_E_NOFOLDER`.
+  `platform_time` is the time of day, for the date of a PGN: C's
+  `time()`, or on the host `SOURCE_DATE_EPOCH` when it is set.
   On NICE the time of a
   move is 300 million steps in niceemu and 5 seconds on a board, which
   `nice.c` tells apart by the ratio of the cycle counter to the
   microsecond counter. The players' clocks count 54 million steps as a
   second in niceemu, the MEGA65's rate, and real time on a board.
-- `ui/files.c`: positions in files, for both front ends: FEN saved to a
-  file of the platform's folder, and loaded from it, and the texts of
-  the errors of the files.
+- `ui/files.c`: positions and games in files, for both front ends: FEN
+  saved to a file of the platform's folder, and loaded from it, games
+  written as PGN, and the texts of the errors of the files.
 - `ui/version.h`: the version the front ends show, from
   `build/gen/version.c`, which the Makefile writes (`VERSION`).
 - `ui/text.c`: the text front end, on the console, and UCI, and

@@ -6,9 +6,10 @@
  *   fen FEN         set up a position
  *   show            the board, and the position as FEN
  *   save NAME       write the position as FEN to the file NAME, with
- *                   .fen added when NAME has no extension
- *   load NAME       set up the position of the file NAME, the same
- *                   way; not in a remote game. The files are in the
+ *                   .fen added when NAME has no extension, or the game
+ *                   as PGN when NAME ends in .pgn
+ *   load NAME       set up the position of the .fen file NAME, with
+ *                   .fen added the same way; not in a remote game. The files are in the
  *                   folder of the platform (platform.h): NICE/CHESS of
  *                   the card on the MEGA65.
  *   moves           the legal moves
@@ -311,19 +312,47 @@ static int looks_like_move(const char *s)
 
 static int r_playing;      // A game of remote play is on (below)
 
-// save NAME or load NAME: the position as FEN, in a file (files.h).
+// Writes the game as PGN, with the players unknown and no clocks: the
+// moves are taken back, and made again, to have them in SAN.
+static int save_pgn(const char *name)
+{
+    static move_t moves[ENGINE_MAX_GAME];
+    static char san[ENGINE_MAX_GAME][ENGINE_SAN_MAX];
+    int n = engine_game_moves(moves);
+    for (int i = 0; i < n; ++i)
+        engine_undo();
+    for (int i = 0; i < n; ++i)
+    {
+        engine_move_to_san(moves[i], san[i]);
+        engine_make_move(moves[i]);
+    }
+    char fen[ENGINE_FEN_MAX];
+    engine_start_fen(fen);
+    int result = engine_result();
+    files_game_t g = {"?", "?",
+                      result == ENGINE_CHECKMATE ? (engine_side_to_move() > 0 ? "0-1" : "1-0")
+                      : result == ENGINE_PLAYING ? "*" : "1/2-1/2",
+                      0, 0, fen, (const char (*)[ENGINE_SAN_MAX]) san, 0, n};
+    return files_save_pgn(name, &g, 0);
+}
+
+// save NAME or load NAME: the position as FEN, or with .pgn, the game
+// as PGN, in a file (files.h).
 static void do_file(const char *cmd, const char *arg)
 {
     char name[FILES_NAME_MAX];
     int save = !strcmp(cmd, "save");
-    int r = files_name(arg, name);
+    int r = files_name(arg, ".fen", name);
+    int pgn = r == 0 && files_kind(name) == FILES_PGN;
+    if (r == 0 && !save && pgn)
+        r = FILES_E_GAME;
     if (r == 0 && !save && r_playing)
     {
         printf("Not in a remote game\n");
         return;
     }
     if (r == 0)
-        r = save ? files_save_fen(name) : files_load_fen(name);
+        r = !save ? files_load_fen(name) : pgn ? save_pgn(name) : files_save_fen(name);
     if (r)
         printf("Cannot %s %s: %s\n", cmd, *arg && r != PLATFORM_E_NAME && r != FILES_E_KIND ? name
                                           : *arg ? arg : "\"\"", files_error(r));
