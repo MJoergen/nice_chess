@@ -87,4 +87,52 @@ int platform_net_recv(char *buf, int n, uint32_t *ip);
 // Closes the endpoint.
 void platform_net_close(void);
 
+// Files: those of one folder, by their names, which have no path. On
+// the MEGA65 it is the folder NICE/CHESS of the SD card, which must be
+// there, through the file entries of NiceMonMEGA65's monitor, in nice.c
+// built with -D NICE_FS; without it, or without the monitor, there are
+// no files, and each call is PLATFORM_E_NOFILES. On a PC, host.c uses
+// the directory in the environment variable NICE_CHESS_DIR, or the
+// current one. Two may be open at once, files or the folder. An error
+// is negative: the monitor's, as its doc/PROGRAMMING.md lists them, or
+// on a PC the one of those that fits; the errors below are those that
+// the front ends tell apart.
+enum
+{
+    PLATFORM_READ = 0, PLATFORM_WRITE = 1, PLATFORM_APPEND = 3 // The modes
+};
+enum
+{
+    PLATFORM_E_NAME     = -20,  // Not a valid name
+    PLATFORM_E_NOFILE   = -21,  // No such file, or on the card no NICE/CHESS
+    PLATFORM_E_FULL     = -30,  // The card or the disk is full
+    PLATFORM_E_NOFILES  = -100  // No files on this machine
+};
+
+// Opens a file of the folder: to read, to write, made or truncated, or
+// to append at its end, made when it is not there. Returns a handle, 0
+// or 1, or an error.
+int platform_file_open(const char *name, int mode);
+
+// Reads up to n bytes. Returns the number read, 0 at the end, or an
+// error.
+int platform_file_read(int handle, char *buf, int n);
+
+// Writes n bytes. Returns the number written, fewer when the card is
+// full, or an error.
+int platform_file_write(int handle, const char *buf, int n);
+
+// Closes a file, or the folder of platform_dir_open. A file that was
+// written is finished then. Returns 0, or an error.
+int platform_file_close(int handle);
+
+// Opens the folder, for platform_dir_next. Returns a handle, or an
+// error.
+int platform_dir_open(void);
+
+// The name of the next file of the folder, in the folder's order, to
+// name, of size bytes with the final zero; a longer name is cut short.
+// Folders are passed over. Returns 1, 0 at the end, or an error.
+int platform_dir_next(int handle, char *name, int size);
+
 #endif // PLATFORM_H

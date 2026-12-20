@@ -113,6 +113,13 @@ NEXYSPEERFLAGS = $(subst --stack 8192,--stack 4096,$(MINIFLAGS))
 # The network on the boards: the monitor's UDP entries, through the stubs
 # of src/platform/net.nasm, for the builds of remote play under the monitor.
 PEERNET = -D NICE_NET --asm src/platform/net.nasm
+# The files on the MEGA65's card: the monitor's file entries, through the
+# stubs of src/platform/fs.nasm, for the front ends under the monitor.
+FILES = -D NICE_FS --asm src/platform/fs.nasm
+# The monitor's own ROM, for the tests of the files in niceemu (make
+# file-test): NiceMonMEGA65's build/rom_test.bin, which make
+# build/rom_test.bin in its checkout builds.
+NICEROM ?= $(NICEMON)/build/rom_test.bin
 
 # The host: with asserts, and a check of the Zobrist key, the
 # evaluation's sums, and the captures-only move list at every node
@@ -150,7 +157,7 @@ STAMP     := $(shell date +%Y%m%d-%H%M%S)
 PGN        = $(PGNDIR)/$@-$(STAMP).pgn
 export CUTECHESS ORDO STOCKFISH NODES LEVELS STRENGTHS ELOS OPPONENTS GAMES CONCURRENCY BOOK
 
-.PHONY: FORCE help all test pieces host-test nice-test tools-test perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini match-mchess2 rate analyze openings size profile deps clean distclean
+.PHONY: FORCE help all test pieces host-test nice-test tools-test file-test perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini match-mchess2 rate analyze openings size profile deps clean distclean
 .PHONY: board-text board-screen board-test board-game board-match board-stockfish board-remote dist release-check
 help:
 	@echo "nice_chess: a chess engine for the NICE system"
@@ -161,6 +168,8 @@ help:
 	@echo "                     the minimal build, for niceemu, for the Nexys4DDR, and for the host,"
 	@echo "                     and the player of remote play whose engine plays, for the host, the Nexys4DDR, and the MEGA65"
 	@echo "  make test          the tests, on the host and in niceemu, and of the tools (tools/test_*.py)"
+	@echo "  make file-test     (in make test) the files on the host, and on the MEGA65's build under the"
+	@echo "                     monitor's ROM in niceemu (NICEROM=FILE, NiceMonMEGA65's build/rom_test.bin)"
 	@echo "  make perft-deep    the perft suite to depth 5 on the host (a minute)"
 	@echo "  make remote-relay  remote play on the host, through a relay that drops and doubles datagrams (30 seconds)"
 	@echo "  make remote-gone   remote play on the host, with the other board switched off in a game (30 seconds)"
@@ -233,13 +242,13 @@ build/nice/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c s
 	@mkdir -p $(@D)
 	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/platform/nice.c
 
-build/mega65/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/platform/nice.c src/platform/net.nasm $(VERSIONC) $(TOOLCHAIN)
+build/mega65/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(MONFLAGS) $(PEERNET) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/platform/nice.c
+	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/platform/nice.c
 
-build/mega65/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/platform/nice.c src/platform/net.nasm $(VERSIONC) $(TOOLCHAIN)
+build/mega65/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(MONFLAGS) $(PEERNET) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/platform/nice.c
+	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/platform/nice.c
 
 build/nice/chess_mini.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
@@ -358,7 +367,36 @@ build/host/matesuite: $(ENGINE) $(HEADERS) tests/matesuite.c
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) tests/matesuite.c
 
-test: host-test nice-test tools-test
+test: host-test nice-test tools-test file-test
+
+# The files of the platform (tests/filetest.c): on the host, in a fresh
+# directory; on the MEGA65's build under nice_cpu's stand-in, which has
+# no file entries, so that there are no files; and under the monitor's own ROM in
+# niceemu, on a fresh FAT32 card with the folder NICE/CHESS, if there is a
+# ROM (NICEROM) and mkfs.fat and mtools; else the second is skipped.
+build/host/filetest: tests/filetest.c src/platform/host.c src/platform/platform.h
+	@mkdir -p $(@D)
+	$(CC) $(HOSTFLAGS) -o $@ tests/filetest.c src/platform/host.c
+
+build/mega65/filetest.bin: tests/filetest.c src/platform/nice.c src/platform/platform.h src/platform/fs.nasm $(TOOLCHAIN)
+	@mkdir -p $(@D)
+	$(NICEBUILD) $(MONFLAGS) $(FILES) -o $@ tests/filetest.c src/platform/nice.c
+
+file-test: build/host/filetest build/mega65/filetest.bin build/test/mon_filetest.bin | $(NICEEMU)
+	@rm -rf build/test/files && mkdir -p build/test/files
+	@NICE_CHESS_DIR=build/test/files tools/runtest.sh host_files files /dev/null host build/host/filetest
+	@tools/runtest.sh mega65_files_none files_none /dev/null nice build/test/mon_filetest.bin
+	@missing=; for t in mkfs.fat mmd mdir mtype; do command -v $$t > /dev/null || missing="$$missing $$t"; done; \
+	if [ ! -f "$(NICEROM)" ]; then \
+	    echo "SKIP mega65_files: no ROM at $(NICEROM) (make build/rom_test.bin in NiceMonMEGA65, or NICEROM=FILE)"; \
+	elif [ -n "$$missing" ]; then \
+	    echo "SKIP mega65_files: no$$missing (dosfstools and mtools)"; \
+	else \
+	    rm -f build/test/files.img && mkfs.fat -C -F 32 build/test/files.img 65536 > /dev/null \
+	    && mmd -i build/test/files.img ::NICE ::NICE/CHESS \
+	    && NICEROM=$(NICEROM) SDCARD=build/test/files.img \
+	       tools/runtest.sh mega65_files files_rom tests/files_rom.input rom build/mega65/filetest.bin; \
+	fi
 
 # The tests of the tools: tools/test_*.py.
 tools-test:

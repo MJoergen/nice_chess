@@ -171,3 +171,178 @@ void platform_net_close(void)
 }
 
 #endif
+
+/***************************************************************
+ * Files: the file entries of NiceMonMEGA65's monitor, through the
+ * stubs of fs.nasm, in a build with -D NICE_FS, in the folder
+ * NICE/CHESS. A name starts with a / there, which is NICE, as BASIC's
+ * CD may have set another current folder. Without the monitor's
+ * entries, as under nice_cpu's stand-in, there are no files.
+ ***************************************************************/
+#ifdef NICE_FS
+
+int nc_fs_open(unsigned name, int mode);
+int nc_fs_read(int handle, unsigned buf, unsigned n);
+int nc_fs_close(int handle);
+int nc_fs_write(int handle, unsigned buf, unsigned n);
+int nc_fs_readname(int handle, unsigned entry, unsigned name);
+unsigned nc_fs_words(const unsigned *p);
+
+#define FS_FOLDER "/CHESS"
+#define FS_MAX    256              // Words of a name, and of a transfer
+
+static unsigned fs_buf[FS_MAX];
+static unsigned fs_entry[4];
+
+// Whether the monitor has the entries: 0, the reset, and those of
+// fs.nasm.
+static int fs_there(void)
+{
+    static const unsigned char entries[] = {0, 0x14, 0x16, 0x1A, 0x1C, 0x28};
+    for (unsigned i = 0; i < sizeof entries; i++)
+        if (nice_peek(entries[i]) != 0x0003D800u)
+            return 0;
+    return 1;
+}
+
+// FS_FOLDER, then / and the name unless it is 0, one character a word
+// in fs_buf. Returns its word address, or 0 if the name has a / or is
+// too long.
+static unsigned fs_name(const char *name)
+{
+    int n = 0;
+    for (const char *p = FS_FOLDER; *p; p++)
+        fs_buf[n++] = (unsigned char) *p;
+    if (name)
+    {
+        fs_buf[n++] = '/';
+        for (; *name; name++)
+        {
+            if (*name == '/' || n == FS_MAX - 1)
+                return 0;
+            fs_buf[n++] = (unsigned char) *name;
+        }
+    }
+    fs_buf[n] = 0;
+    return nc_fs_words(fs_buf);
+}
+
+int platform_file_open(const char *name, int mode)
+{
+    if (!fs_there())
+        return PLATFORM_E_NOFILES;
+    if (mode == 2)
+        return -25; // The folder is platform_dir_open's
+    unsigned a = *name ? fs_name(name) : 0;
+    return a ? nc_fs_open(a, mode) : PLATFORM_E_NAME;
+}
+
+int platform_file_read(int handle, char *buf, int n)
+{
+    if (!fs_there())
+        return PLATFORM_E_NOFILES;
+    int done = 0;
+    while (done < n)
+    {
+        int want = n - done < FS_MAX ? n - done : FS_MAX;
+        int r = nc_fs_read(handle, nc_fs_words(fs_buf), (unsigned) want);
+        if (r < 0)
+            return done ? done : r;
+        for (int i = 0; i < r; i++)
+            buf[done + i] = (char) fs_buf[i];
+        done += r;
+        if (r < want)
+            break;
+    }
+    return done;
+}
+
+int platform_file_write(int handle, const char *buf, int n)
+{
+    if (!fs_there())
+        return PLATFORM_E_NOFILES;
+    int done = 0;
+    while (done < n)
+    {
+        int want = n - done < FS_MAX ? n - done : FS_MAX;
+        for (int i = 0; i < want; i++)
+            fs_buf[i] = (unsigned char) buf[done + i];
+        int r = nc_fs_write(handle, nc_fs_words(fs_buf), (unsigned) want);
+        if (r < 0)
+            return done ? done : r;
+        done += r;
+        if (r < want)
+            break;
+    }
+    return done;
+}
+
+int platform_file_close(int handle)
+{
+    return fs_there() ? nc_fs_close(handle) : PLATFORM_E_NOFILES;
+}
+
+int platform_dir_open(void)
+{
+    return fs_there() ? nc_fs_open(fs_name(0), 2) : PLATFORM_E_NOFILES;
+}
+
+int platform_dir_next(int handle, char *name, int size)
+{
+    if (!fs_there())
+        return PLATFORM_E_NOFILES;
+    while (1)
+    {
+        int r = nc_fs_readname(handle, nc_fs_words(fs_entry), nc_fs_words(fs_buf));
+        if (r <= 0)
+            return r;
+        // The attributes are byte 11 of the entry: 0x10 a folder, 0x08
+        // the volume's label.
+        if ((fs_entry[2] >> 24) & 0x18)
+            continue;
+        int i = 0;
+        for (; i < size - 1 && fs_buf[i]; i++)
+            name[i] = (char) fs_buf[i];
+        name[i] = '\0';
+        return 1;
+    }
+}
+
+#else
+
+int platform_file_open(const char *name, int mode)
+{
+    (void) name, (void) mode;
+    return PLATFORM_E_NOFILES;
+}
+
+int platform_file_read(int handle, char *buf, int n)
+{
+    (void) handle, (void) buf, (void) n;
+    return PLATFORM_E_NOFILES;
+}
+
+int platform_file_write(int handle, const char *buf, int n)
+{
+    (void) handle, (void) buf, (void) n;
+    return PLATFORM_E_NOFILES;
+}
+
+int platform_file_close(int handle)
+{
+    (void) handle;
+    return PLATFORM_E_NOFILES;
+}
+
+int platform_dir_open(void)
+{
+    return PLATFORM_E_NOFILES;
+}
+
+int platform_dir_next(int handle, char *name, int size)
+{
+    (void) handle, (void) name, (void) size;
+    return PLATFORM_E_NOFILES;
+}
+
+#endif

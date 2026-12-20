@@ -5,11 +5,15 @@
  ***************************************************************/
 
 #include <arpa/inet.h>
+#include <dirent.h>
+#include <errno.h>
 #include <netinet/in.h>
 #include <poll.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 #include "platform.h"
@@ -132,4 +136,129 @@ void platform_net_close(void)
     if (net_sock >= 0)
         close(net_sock);
     net_sock = -1;
+}
+
+/***************************************************************
+ * Files, in the directory NICE_CHESS_DIR, or the current one, with
+ * the monitor's errors (platform.h).
+ ***************************************************************/
+static FILE *file[2];
+static DIR  *dir[2];
+
+// The error of errno, as the monitor's.
+static int file_error(void)
+{
+    switch (errno)
+    {
+        case ENOENT: case ENOTDIR:      return PLATFORM_E_NOFILE;
+        case EISDIR:                    return -22;
+        case EMFILE: case ENFILE:       return -23;
+        case ENOSPC:                    return PLATFORM_E_FULL;
+        case EACCES: case EPERM: case EROFS: return -32;
+        case ENAMETOOLONG:              return PLATFORM_E_NAME;
+        default:                        return -5;
+    }
+}
+
+// The path of a file of the folder, or of the folder for "".
+static int file_path(char *path, size_t size, const char *name)
+{
+    const char *d = getenv("NICE_CHESS_DIR");
+    size_t n = strlen(name);
+    if (n > 255 || strchr(name, '/'))
+        return PLATFORM_E_NAME;
+    snprintf(path, size, "%s/%s", d && *d ? d : ".", name);
+    return 0;
+}
+
+static int free_handle(void)
+{
+    for (int h = 0; h < 2; h++)
+        if (!file[h] && !dir[h])
+            return h;
+    return -23;
+}
+
+int platform_file_open(const char *name, int mode)
+{
+    static const char *modes[4] = {"rb", "wb", 0, "ab"};
+    char path[512];
+    int h = free_handle();
+    if (h < 0)
+        return h;
+    if (!*name || mode < 0 || mode > 3 || !modes[mode])
+        return !*name ? PLATFORM_E_NAME : -25;
+    int r = file_path(path, sizeof path, name);
+    if (r < 0)
+        return r;
+    struct stat st;
+    if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
+        return -22;
+    file[h] = fopen(path, modes[mode]);
+    return file[h] ? h : file_error();
+}
+
+int platform_file_read(int handle, char *buf, int n)
+{
+    if (handle < 0 || handle > 1 || !file[handle])
+        return -24;
+    size_t r = fread(buf, 1, (size_t) n, file[handle]);
+    if (r == 0 && ferror(file[handle]))
+        return file_error();
+    return (int) r;
+}
+
+int platform_file_write(int handle, const char *buf, int n)
+{
+    if (handle < 0 || handle > 1 || !file[handle])
+        return -24;
+    size_t r = fwrite(buf, 1, (size_t) n, file[handle]);
+    if (r == 0 && n > 0)
+        return file_error();
+    return (int) r;
+}
+
+int platform_file_close(int handle)
+{
+    if (handle < 0 || handle > 1)
+        return -24;
+    int r = 0;
+    if (file[handle])
+        r = fclose(file[handle]) ? file_error() : 0;
+    else if (dir[handle])
+        closedir(dir[handle]);
+    else
+        r = -24;
+    file[handle] = 0;
+    dir[handle] = 0;
+    return r;
+}
+
+int platform_dir_open(void)
+{
+    char path[512];
+    int h = free_handle();
+    if (h < 0)
+        return h;
+    file_path(path, sizeof path, "");
+    dir[h] = opendir(path);
+    return dir[h] ? h : file_error();
+}
+
+int platform_dir_next(int handle, char *name, int size)
+{
+    if (handle < 0 || handle > 1 || !dir[handle] || size < 1)
+        return -24;
+    struct dirent *e;
+    while ((e = readdir(dir[handle])) != NULL)
+    {
+        char path[512];
+        struct stat st;
+        if (file_path(path, sizeof path, e->d_name) < 0
+                || stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+            continue;
+        snprintf(name, (size_t) size, "%s", e->d_name);
+        return 1;
+    }
+    return 0;
 }

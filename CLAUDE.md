@@ -10,7 +10,7 @@ or later, and on the host. See README.md.
 - `src/`: the code; `src/README.md` says what each file does.
   `src/engine/` is the core: no I/O, no clock, no malloc, so the same
   files build for NICE and for the host. `src/platform/` (clock, key
-  poll, UDP) and `src/ui/` are around it: the front ends `text.c` and
+  poll, UDP, files) and `src/ui/` are around it: the front ends `text.c` and
   `screen.c`, `mini.c`, the minimal build for the Nexys4DDR,
   `remote.c`, remote play between two boards over UDP, and `peer.c`,
   its player whose engine plays.
@@ -69,6 +69,7 @@ or later, and on the host. See README.md.
     make deps           # nice_cpu, niceemu, and the test suites into deps/
     make all            # build everything
     make test           # host, niceemu, and tools tests; run after every change
+                        # (file-test runs under NiceMonMEGA65's ROM if NICEROM has it, else skips)
     make size           # the MEGA65 builds against 120K words, the Nexys4DDR's against 56K
     make perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini   # slower; in CI too
     make dist           # the archive of a release in build/dist/ (VERSION=V1.0)

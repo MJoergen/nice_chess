@@ -15,6 +15,7 @@ build without asserts statically, which needs glibc's static library:
     make deps        # nice_cpu V4.0 and niceemu V4.0, and mchess2's test suites, into deps/
     make all         # build/nice/ for niceemu, build/mega65/ for the MEGA65, build/nexys/ for the Nexys4DDR, build/host/ for the host
     make test        # the tests, on the host and in niceemu
+    make file-test   # in make test: the files, on the host, and under the monitor's ROM in niceemu
     make perft-deep  # the perft suite to depth 5 on the host (about a minute)
     make remote-relay  # remote play on the host, through a relay that drops datagrams (30 seconds)
     make remote-gone   # remote play on the host, with the other board switched off in a game (30 seconds)
@@ -73,6 +74,18 @@ puts Stockfish's score after each move, as a comment. For a match
 run by hand, `tools/match.py`, `tools/screen_game.py`, and
 `tools/board_remote.py` take `--pgn FILE`, and cutechess-cli
 `-pgnout FILE`.
+
+`make file-test`, in `make test`, runs `tests/filetest.c`, which
+writes, reads, and lists files through `platform.h`: on the host, in
+`build/test/files/`; in niceemu under nice_cpu's stand-in for a
+monitor, which has no files; and under NiceMonMEGA65's own ROM in
+niceemu, on a fresh FAT32 card image with the folder `NICE/CHESS`,
+whose files mtools reads back afterwards. The last needs the ROM,
+`build/rom_test.bin` of a checkout of NiceMonMEGA65 (`make
+build/rom_test.bin` there; `NICEROM=FILE` names another), and
+`mkfs.fat` and mtools (`dosfstools` and `mtools` on Debian and
+Ubuntu); without them it is skipped, with a line that says why. CI has
+no ROM, so it skips it.
 
 `make test` also runs the tests of the tools, `tools/test_*.py`: of
 `release.py`, of `analyze.py`, and `test_levels.py`, which compares the

@@ -1,5 +1,5 @@
 #!/bin/sh
-# runtest.sh NAME CHECK INPUT host|nice|screen|board|board-screen PROGRAM [ARGS...]
+# runtest.sh NAME CHECK INPUT host|nice|screen|rom|board|board-screen PROGRAM [ARGS...]
 #
 # Runs PROGRAM with INPUT as its console input, on the host, in
 # niceemu ($NICEEMU, with --step-time, so that its clock counts steps),
@@ -8,6 +8,13 @@
 # and leaves its output in build/test/NAME.raw.
 # screen is nice with --color, so that the screen at the halt, with
 # its colors, is in the output too, and board-screen is board with it.
+# rom runs PROGRAM, built for the monitor, at 0x40000 under the
+# monitor's own ROM in niceemu ($NICEROM, NiceMonMEGA65's
+# build/rom_test.bin), with the card image $SDCARD in slot 0, so INPUT
+# starts it with "sys 0x40000" and ends with "halt", after a line that
+# ends the program. The files of the card's folder NICE/CHESS are added
+# to the output then, as mtools reads them: "card NAME SIZE", and each
+# line of the file as "card> LINE".
 # On the board the clock is real, so a timed search, its figures, and
 # the move it finds, differ from the emulator's: board-screen leaves
 # out of the comparison the rows that show the figures, and the moves,
@@ -39,6 +46,19 @@ if [ "$kind" = board ] || [ "$kind" = board-screen ]; then
     else
         status="none (the program did not return to the monitor)"
     fi
+elif [ "$kind" = rom ]; then
+    cat "${NICEROM:?the ROM}" "$prog" > $dir/$name.bin
+    "$NICEEMU" --step-time --sd0 "${SDCARD:?the card image}" -i "$input" $dir/$name.bin < /dev/null > $raw
+    r=$(grep -o '^Returned [0-9a-f]*' $raw | cut -c10-)
+    if [ -n "$r" ]; then
+        status=$(( 0x$r ))
+    else
+        status="none (the program did not return to the monitor)"
+    fi
+    mdir -b -i "$SDCARD" ::NICE/CHESS 2>/dev/null | sort | while IFS= read -r f; do
+        echo "card ${f#::/NICE/CHESS/} $(mtype -i "$SDCARD" "$f" | wc -c)"
+        mtype -i "$SDCARD" "$f" | awk '{ print "card> " $0 }'
+    done >> $raw
 elif [ "$kind" = nice ] || [ "$kind" = screen ]; then
     color=
     [ "$kind" = screen ] && color=--color

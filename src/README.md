@@ -32,7 +32,11 @@
   on a PC keeps them from taking a whole core: `nice.c` for NICE, `host.c` for a PC, behind
   `platform.h`, and a UDP endpoint for remote play: a socket in `host.c`,
   and in `nice.c`, built with `-D NICE_NET`, the monitor's UDP entries,
-  through the stubs of `net.nasm`.
+  through the stubs of `net.nasm`. And the files of one folder: in
+  `host.c` the directory `NICE_CHESS_DIR`, or the current one, and in
+  `nice.c`, built with `-D NICE_FS`, the folder `NICE/CHESS` of the
+  card, through the monitor's file entries and the stubs of `fs.nasm`.
+  `tests/filetest.c` tests them (`make file-test`).
   On NICE the time of a
   move is 300 million steps in niceemu and 5 seconds on a board, which
   `nice.c` tells apart by the ratio of the cycle counter to the
