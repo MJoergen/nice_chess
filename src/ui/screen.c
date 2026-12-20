@@ -27,10 +27,30 @@
  *   T               the next time control, and a new game
  *   O               the opening book on or off (on at first)
  *   P               pondering on or off (on at first)
+ *   Z               set up a position (below)
  *   L               remote play: look for boards, and play the first
  *                   that answers; again, the next one, or leave
  *   Q               quit, and clear the screen
  * The letters of commands act only when no move is being typed.
+ *
+ * Z sets up a position, from the one on the board, and Enter, or Z
+ * again, plays a new game from it. The cursor moves as in play, and:
+ *   K Q R B N P     put a piece on the square, of the color of C
+ *   C               white or black, for the keys above (white at first)
+ *   Del, Space      empty the square
+ *   X               clear the board
+ *   O               the opening position
+ *   S               change the side to move
+ *   Enter, Z        play from the position, if it is legal
+ *   Esc             leave the position as it was
+ * The castling rights are those that the kings and the rooks on their
+ * squares allow, with no en passant square, at move 1. A position that
+ * is not legal is refused, with the reason, and the setup goes on. In
+ * the new game the player has the side to move and the engine the
+ * other, the clocks start again, with the time control, and the book
+ * is not used. The clock stops while a position is set up. Z is off in
+ * remote play. The position is written to the console, as
+ * "position FEN".
  *
  * Remote play (remote.h): with another board chosen by L, N asks it
  * for a game, with this board playing the side the player has, and
@@ -86,7 +106,7 @@
  * position after it, on the player's time. The search reads a key
  * every 1024 nodes, from a keyboard or a file alike, so a run from a
  * file is still the same every time. The keys that need the engine's
- * board (U, S, N, T, Q, the end of the input) stop it, and in remote
+ * board (U, S, N, T, Z, Q, the end of the input) stop it, and in remote
  * play L, X, and M, after which a hit would not be the engine's to go
  * on with; they then wait in ahead, and the expected move is taken
  * back. So does a move of
@@ -179,6 +199,11 @@ static int32_t targets[64];        // The squares it can go to
 static char   typed[6];            // The move being typed
 static int    n_typed;
 static const char *message = "";   // A line for the last thing that went wrong
+static int    editing;             // Z: a position is being set up
+static int    ed_piece[64];        // The position being set up
+static int    ed_side;             // Its side to move
+static int    ed_color = 1;        // The color of the pieces that K Q R B N P put
+static int    set_up;              // The game started from a position set up
 static char   msg_buf[24];
 
 // The levels: the time of a move, as a share of platform_move_time,
@@ -401,14 +426,14 @@ static void draw_square(int file, int rank)
     int sq = sq_index(file, rank);
     int light = (file + rank) & 1;
     int bg = light ? SQ_LIGHT : SQ_DARK;
-    if (n_played)
+    int piece = editing ? ed_piece[sq] : view.piece[sq];
+    if (n_played && !editing)
     {
         move_t last = played[n_played - 1];
         if (sq == engine_move_from(last) || sq == engine_move_to(last))
             bg = light ? LAST_LIGHT : LAST_DARK;
     }
-    int piece = view.piece[sq];
-    if ((piece == WK || piece == BK) && piece * view.side > 0 && view.in_check)
+    if ((piece == WK || piece == BK) && piece * view.side > 0 && view.in_check && !editing)
         bg = light ? CHECK_LIGHT : CHECK_DARK;
     if (sq == selected)
         bg = light ? SEL_LIGHT : SEL_DARK;
@@ -574,11 +599,13 @@ static void clock_switch(void)
 {
     clock_tick();
     clock_side = view.side < 0;
-    clock_on = game_result() == ENGINE_PLAYING;
+    clock_on = game_result() == ENGINE_PLAYING && !editing;
 }
 
 static const char *status_text(int result)
 {
+    if (editing)
+        return ed_side > 0 ? "Set up: white to move" : "Set up: black to move";
     int white = view.side > 0;
     switch (result)
     {
@@ -607,7 +634,7 @@ static const char *status_text(int result)
 static void draw_status(void)
 {
     int result = game_result();
-    draw_line(ROW_STATUS, COLOR(PANEL, result != ENGINE_PLAYING || thinking ? WARN : BRIGHT),
+    draw_line(ROW_STATUS, COLOR(PANEL, (result != ENGINE_PLAYING || thinking) && !editing ? WARN : BRIGHT),
               status_text(result));
 }
 
@@ -623,7 +650,7 @@ static void draw_level(void)
     char *p = control ? fmt_uint(fmt_str(fmt_str(buf, controls[control].name), ", strength "),
                                  (uint32_t) strength)
                       : fmt_str(fmt_uint(fmt_str(buf, "Level "), (uint32_t) level), " of 5");
-    fmt_str(p, book ? ", book on" : ", book off");
+    fmt_str(p, set_up ? ", no book" : book ? ", book on" : ", book off");
     draw_line(ROW_LEVEL, COLOR(PANEL, DIM), buf);
 }
 
@@ -708,6 +735,13 @@ static void draw_moves(void)
 
 static void draw_input(void)
 {
+    if (editing)
+    {
+        draw_line(ROW_INPUT, COLOR(PANEL, BRIGHT), ed_color > 0 ? "Pieces: white" : "Pieces: black");
+        set_cursor(0, 0, 0);
+        draw_line(ROW_MSG, COLOR(PANEL, WARN), message);
+        return;
+    }
     int col = put_str(PX, ROW_INPUT, COLOR(PANEL, DIM), "Your move: ");
     typed[n_typed] = '\0';
     int end = put_str(col, ROW_INPUT, COLOR(PANEL, BRIGHT), typed);
@@ -762,7 +796,14 @@ static void draw_all(void)
     draw_moves();
     draw_net();
     draw_input();
-    draw_line(ROW_HELP,     COLOR(PANEL, DIM), "Arrows+Enter or e2e4: move  Q quit");
+    if (editing)
+    {
+        draw_line(ROW_HELP,     COLOR(PANEL, DIM), "K Q R B N P put  C color  Del empty");
+        draw_line(ROW_HELP + 1, COLOR(PANEL, DIM), "X clear  O opening  S side to move");
+        draw_line(ROW_HELP + 2, COLOR(PANEL, DIM), "Enter play  Esc cancel");
+        return;
+    }
+    draw_line(ROW_HELP,     COLOR(PANEL, DIM), "Arrows+Enter or e2e4  Z edit  Q quit");
     draw_line(ROW_HELP + 1, COLOR(PANEL, DIM), "U undo  S switch  R rotate  N new");
     draw_line(ROW_HELP + 2, COLOR(PANEL, DIM), "+/- level  T time  O book  P ponder");
 }
@@ -934,9 +975,11 @@ static void play(move_t m)
     remote_moved(side ? -1 : 1, m);
 }
 
-static void new_game(void)
+// A new game from the engine's position: the moves, the clocks, and
+// the state of remote play start again.
+static void reset_game(void)
 {
-    engine_new_game();
+    editing = 0;
     n_played = 0;
     for (int i = 0; i < 2; ++i)
         clock_secs[i] = clock_rest[i] = clock_bonus[i] = 0;
@@ -949,6 +992,13 @@ static void new_game(void)
     have_info = 0;
     r_over = r_undo_in = r_draw_in = r_undo_out = r_draw_out = r_fen_wait = 0;
     clear_selection();
+}
+
+static void new_game(void)
+{
+    engine_new_game();
+    set_up = 0;
+    reset_game();
 }
 
 // Takes back moves until it is the player's turn again, at least one.
@@ -1135,7 +1185,7 @@ static void think(void)
     have_info = 0;
     expected = 0;
     clear_selection();
-    move_t m = book ? engine_book_move() : 0;
+    move_t m = book && !set_up ? engine_book_move() : 0;
     if (m)
     {
         have_info = 2;
@@ -1666,6 +1716,155 @@ static int fits_typed(int c)
     }
 }
 
+/***************************************************************
+ * Setting up a position (Z; see the top)
+ ***************************************************************/
+static void start_edit(void)
+{
+    if (r_game || r_asked)
+    {
+        message = "Not in remote play.";
+        return;
+    }
+    for (int sq = 0; sq < 64; ++sq)
+        ed_piece[sq] = view.piece[sq];
+    ed_side = view.side;
+    editing = 1;
+    expected = 0;
+    have_info = 0;
+    clear_selection();
+}
+
+// The position set up, as FEN, with the castling rights that the kings
+// and the rooks on their squares allow.
+static void edit_fen(char *buf)
+{
+    static const char letters[] = "kqrbnp.PNBRQK"; // By piece + 6
+    char *p = buf;
+    for (int rank = 7; rank >= 0; --rank)
+    {
+        int empty = 0;
+        for (int file = 0; file < 8; ++file)
+        {
+            int piece = ed_piece[sq_index(file, rank)];
+            if (piece == EM)
+            {
+                ++empty;
+                continue;
+            }
+            if (empty)
+                *p++ = (char) ('0' + empty);
+            empty = 0;
+            *p++ = letters[piece + 6];
+        }
+        if (empty)
+            *p++ = (char) ('0' + empty);
+        if (rank)
+            *p++ = '/';
+    }
+    *p++ = ' ';
+    *p++ = ed_side > 0 ? 'w' : 'b';
+    *p++ = ' ';
+    char *rights = p;
+    if (ed_piece[4] == WK && ed_piece[7] == WR)   *p++ = 'K';
+    if (ed_piece[4] == WK && ed_piece[0] == WR)   *p++ = 'Q';
+    if (ed_piece[60] == BK && ed_piece[63] == BR) *p++ = 'k';
+    if (ed_piece[60] == BK && ed_piece[56] == BR) *p++ = 'q';
+    if (p == rights)
+        *p++ = '-';
+    fmt_str(p, " - 0 1");
+}
+
+// Why the position set up is not legal, or 0. engine_set_fen checks the
+// rest: that the side not to move is not in check.
+static const char *edit_problem(void)
+{
+    int kings[2] = {0, 0}, count[2] = {0, 0};
+    for (int sq = 0; sq < 64; ++sq)
+    {
+        int piece = ed_piece[sq];
+        if (piece == EM)
+            continue;
+        count[piece > 0]++;
+        if (piece == WK || piece == BK)
+            kings[piece > 0]++;
+        if ((piece == WP || piece == BP) && (sq < 8 || sq >= 56))
+            return "No pawn on the first or last rank.";
+    }
+    if (kings[0] != 1 || kings[1] != 1)
+        return "Each side needs one king.";
+    if (count[0] > 16 || count[1] > 16)
+        return "At most 16 pieces a side.";
+    return 0;
+}
+
+// Plays a new game from the position set up, if it is legal.
+static void finish_edit(void)
+{
+    char fen[ENGINE_FEN_MAX];
+    edit_fen(fen);
+    const char *problem = edit_problem();
+    if (!problem && engine_set_fen(fen, 0))
+        problem = "The side not to move is in check.";
+    if (problem)
+    {
+        message = problem;
+        return;
+    }
+    set_up = 1;
+    human = ed_side;
+    flipped = human < 0;
+    reset_game();
+    engine_get_fen(fen);
+    console_print("position ");
+    console_print(fen);
+    console_putc('\n');
+}
+
+// A key while a position is set up; k is in lower case.
+static void edit_key(int k)
+{
+    static const char opening[] = "RNBQKBNR";
+    int sq = sq_index(cur_file, cur_rank);
+    switch (k)
+    {
+        case K_UP: case K_DOWN: case K_RIGHT: case K_LEFT:
+            move_cursor(k);
+            break;
+        case 'k': ed_piece[sq] = ed_color * WK; break;
+        case 'q': ed_piece[sq] = ed_color * WQ; break;
+        case 'r': ed_piece[sq] = ed_color * WR; break;
+        case 'b': ed_piece[sq] = ed_color * WB; break;
+        case 'n': ed_piece[sq] = ed_color * WN; break;
+        case 'p': ed_piece[sq] = ed_color * WP; break;
+        case 'c': ed_color = -ed_color; break;
+        case K_BS: case ' ': ed_piece[sq] = EM; break;
+        case 'x':
+            for (int i = 0; i < 64; ++i)
+                ed_piece[i] = EM;
+            break;
+        case 'o':
+            for (int i = 0; i < 64; ++i)
+                ed_piece[i] = EM;
+            for (int file = 0; file < 8; ++file)
+            {
+                int piece = WN;
+                while (" PNBRQK"[piece] != opening[file])
+                    ++piece;
+                ed_piece[sq_index(file, 0)] = piece;
+                ed_piece[sq_index(file, 1)] = WP;
+                ed_piece[sq_index(file, 6)] = BP;
+                ed_piece[sq_index(file, 7)] = -piece;
+            }
+            ed_side = 1;
+            break;
+        case 's': ed_side = -ed_side; break;
+        case K_ENTER: case 'z': finish_edit(); break;
+        case K_ESC: editing = 0; break;
+        default: message = "Not a key of the setup."; break;
+    }
+}
+
 // Handles a key. Returns 0 to quit.
 static int handle_key(int k)
 {
@@ -1673,7 +1872,9 @@ static int handle_key(int k)
     if (k >= 'A' && k <= 'Z')
         k += 'a' - 'A';
 
-    if (k >= K_UP && k <= K_LEFT)
+    if (editing)
+        edit_key(k);
+    else if (k >= K_UP && k <= K_LEFT)
         move_cursor(k);
     else if (k == K_ESC)
     {
@@ -1702,7 +1903,7 @@ static int handle_key(int k)
     else if (n_typed)
         message = "Type a move such as e2e4.";
     else if (pondering && (k == 'q' || k == 'u' || k == 'n' || k == 's' || k == 't'
-                           || k == 'l' || k == 'x' || (k == 'm' && r_game)))
+                           || k == 'l' || k == 'x' || k == 'z' || (k == 'm' && r_game)))
         ponder_stop = 1; // After the search, from ahead
     else switch (k)
     {
@@ -1769,6 +1970,7 @@ static int handle_key(int k)
             break;
         case 'o': book = !book; break;
         case 'p': ponder_on = !ponder_on; break;
+        case 'z': start_edit(); break;
         default: break;
     }
     return 1;
@@ -1789,12 +1991,12 @@ int main(void)
     {
         clock_switch();
         draw_all();
-        if (game_result() == ENGINE_PLAYING && engine_plays(view.side))
+        if (!editing && game_result() == ENGINE_PLAYING && engine_plays(view.side))
         {
             think();
             continue;
         }
-        if (expected && ponder_on && game_result() == ENGINE_PLAYING)
+        if (!editing && expected && ponder_on && game_result() == ENGINE_PLAYING)
         {
             ponder();
             continue;

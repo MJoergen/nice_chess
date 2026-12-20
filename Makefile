@@ -396,6 +396,8 @@ nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perf
 	@tools/runtest.sh nice_screen_clock screen_clock tests/screen_clock.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_ponder screen_ponder tests/screen_ponder.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_undo screen_undo tests/screen_undo.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_edit screen_edit tests/screen_edit.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_edit_error screen_edit_error tests/screen_edit_error.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_text text tests/text.input nice build/nice/chess_text.bin
 	@tools/runtest.sh nice_search search tests/search.input nice build/nice/chess_text.bin
 	@tools/runtest.sh nice_search_end search_end tests/search_end.input nice build/nice/chess_text.bin
@@ -409,6 +411,7 @@ nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perf
 	@tools/runtest.sh mega65_screen_clock screen_clock tests/screen_clock.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_ponder screen_ponder tests/screen_ponder.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_undo screen_undo tests/screen_undo.keys screen build/test/mon_chess_screen.bin
+	@tools/runtest.sh mega65_screen_edit screen_edit tests/screen_edit.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_text text tests/text.input nice build/test/mon_chess_text.bin
 	@tools/runtest.sh mega65_search search tests/search.input nice build/test/mon_chess_text.bin
 	@tools/runtest.sh mega65_search_end search_end tests/search_end.input nice build/test/mon_chess_text.bin

@@ -88,6 +88,7 @@ The other keys are on the screen:
 - T: the next time control, and a new game.
 - O: the opening book on or off.
 - P: pondering on or off.
+- Z: set up a position (Setting up a position, below).
 - L: play another board over the network (Remote play, below).
 - ESC: make the engine move now.
 - Q: clear the screen and return to BASIC.
@@ -160,6 +161,33 @@ engine's time counted from your move, so it sees deeper. If you play
 another, it starts again. Pondering is on at first, at every level and
 strength, and P turns it off. The ratings above were measured without
 it; on the host, pondering was worth about 60 Elo at 10+0.1 (LOG.md).
+
+### Setting up a position
+
+Z sets up a position, starting from the one on the board, and the keys
+below the board change to those of the setup:
+
+- The cursor keys move the cursor.
+- K, Q, R, B, N, and P put a piece on the square under the cursor. C
+  changes the color of the pieces they put: white at first, or black.
+- INST/DEL or Space empties the square.
+- X clears the board, and O sets up the opening position.
+- S changes the side to move.
+- RETURN, or Z again, plays from the position.
+- ESC leaves the setup, and the game as it was.
+
+The castling rights are those that the kings and rooks on their
+squares allow. There is no en passant square, and the game starts at
+move 1. A position that is not legal is refused, with the reason: each
+side needs one king, no pawn may be on the first or last rank, a side
+has at most 16 pieces, and the side not to move may not be in check.
+
+The game from the position is a new game: you have the side to move,
+and the engine the other. The clocks start again, with the same time
+control, and the engine does not play from its opening book in that
+game. U takes back moves to the position, not before it. N starts a
+new game from the opening position. The clock stops during the setup,
+and Z is off in remote play.
 
 ## The text front end
 
