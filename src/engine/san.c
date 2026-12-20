@@ -118,16 +118,18 @@ move_t engine_parse_san(const char *s, const char **end)
 
         // The files and the ranks, up to 4 of them: the square the
         // piece goes to is the last two.
+        // An x, -, or : between them is skipped, but not after them.
         char c[4];
         int k = 0;
-        for (;; s++)
+        for (const char *q = s;; q++)
         {
-            if ((*s >= 'a' && *s <= 'h') || (*s >= '1' && *s <= '8'))
+            if ((*q >= 'a' && *q <= 'h') || (*q >= '1' && *q <= '8'))
             {
                 if (k == 4) return 0;
-                c[k++] = *s;
+                c[k++] = *q;
+                s = q + 1;
             }
-            else if (*s != 'x' && *s != '-' && *s != ':')
+            else if (*q != 'x' && *q != '-' && *q != ':')
                 break;
         }
         if (k < 2 || c[k-2] < 'a' || c[k-1] > '8')

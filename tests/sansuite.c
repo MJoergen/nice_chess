@@ -12,7 +12,8 @@
  * Any other line is a FEN and then checks, each after a ';':
  *   out MOVE SAN   the move, in coordinate notation, is SAN, which
  *                  parses back as the move
- *   in TEXT MOVE   TEXT parses as the move, or as none for "none"
+ *   in TEXT MOVE   TEXT parses as the move, or as none for "none";
+ *                  MOVE+REST if the parse ends before REST
  *
  * It prints a line for each check that fails, and a summary. main
  * returns the number of failures.
@@ -103,10 +104,13 @@ static void check(const char *p)
     }
     else if (strcmp(kind, "in") == 0)
     {
-        move_t m = engine_parse_san(a, 0);
+        const char *end = 0;
+        move_t m = engine_parse_san(a, &end);
         strcpy(got, "none");
         if (m)
             engine_move_to_str(m, got);
+        if (m && *end != '\0')
+            snprintf(got + strlen(got), sizeof(got) - strlen(got), "+%s", end);
         if (strcmp(got, b) != 0)
         {
             char what[64];

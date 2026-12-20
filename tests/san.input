@@ -10,10 +10,10 @@ r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1 ;out e8g8 O-O ;out e8c8 O-O-O ;in O-O-O e8c
 4k3/8/8/8/R7/8/8/R3K3 w - - 0 1 ;out a1a2 R1a2 ;out a4a2 R4a2 ;out a4b4 Rb4 ;in Ra2 none ;in R1a2 a1a2 ;in Raa2 none
 4k3/8/8/8/8/Q1Q5/8/Q3K3 w - - 0 1 ;out a3b2 Qa3b2 ;out a1b2 Q1b2 ;out c3b2 Qcb2 ;in Qb2 none ;in Qab2 none ;in Qa3b2 a3b2 ;in Qa3-b2 a3b2 ;in Q3b2 none
 # A pawn's capture, a bishop's, en passant
-4k3/8/8/8/8/2n5/1P1B4/4K3 w - - 0 1 ;out b2c3 bxc3 ;out d2c3 Bxc3 ;in bxc3 b2c3 ;in Bxc3 d2c3 ;in bc3 b2c3 ;in xc3 none ;in c3 none
+4k3/8/8/8/8/2n5/1P1B4/4K3 w - - 0 1 ;out b2c3 bxc3 ;out d2c3 Bxc3 ;in bxc3 b2c3 ;in Bxc3 d2c3 ;in bc3 b2c3 ;in bxc3x b2c3+x ;in Bxc3- d2c3+- ;in bxc3e.p. none ;in xc3 none ;in c3 none
 4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1 ;out e5d6 exd6 ;in exd6 e5d6 ;in ed6 e5d6 ;in exd6:e5d6 none ;in e6 e5e6
 # Promotions
 3n2k1/4P3/8/8/8/8/8/4K3 w - - 0 1 ;out e7e8q e8=Q+ ;out e7e8r e8=R+ ;out e7d8n exd8=N ;out e7d8q exd8=Q+ ;in e8=Q e7e8q ;in e8Q e7e8q ;in e8=N e7e8n ;in e8 none ;in e8= none ;in e8=K none ;in exd8N e7d8n ;in e7e8q none
 # Check and mate
-r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 4 ;out f3f7 Qxf7# ;out c4f7 Bxf7+ ;in Qxf7# f3f7 ;in Qf7 f3f7 ;in Qxf7+ f3f7 ;in Bf7 c4f7
+r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 2 4 ;out f3f7 Qxf7# ;out c4f7 Bxf7+ ;in Qxf7# f3f7 ;in Qf7 f3f7 ;in Qxf7+ f3f7 ;in Qxf7#! f3f7 ;in Qxf7#=Q f3f7+=Q ;in Bf7 c4f7
 4k3/8/8/8/8/8/8/4K3 w - - 0 1 ;out e1d2 Kd2 ;in Kd2 e1d2 ;in kd2 none
