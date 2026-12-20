@@ -17,4 +17,7 @@ Draw by the 50-move rule
 bestmove a1a8
 R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1
 Checkmate, white wins
+Illegal move: Nf4
+Illegal move: bxc6x
+r1b1kb1r/1pp2ppp/p1p2n2/4N3/3qP3/8/PPPP1PPP/RNBQ1RK1 w kq - 1 7
 exit 0

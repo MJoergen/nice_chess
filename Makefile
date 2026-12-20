@@ -82,14 +82,16 @@ VERSIONC = build/gen/version.c
 # checks of wasm's memory accesses, which the host builds' asserts and
 # CHECK_STATE stand in for (LOG.md, 2026-11-04). The engine keeps its
 # move lists in its own data, so the wasm stack is small. The memory is
-# three pages, 192 KB, for the transposition table's 128 KB (TT_BITS).
+# four pages, 256 KB: the transposition table's 128 KB (TT_BITS), and
+# the front ends' data, which grew past three pages with the moves of
+# the game in SAN.
 # --trust-alignment leaves out the alignment test of each access of 4
 # bytes, as clang's alignment hints are exact. --byte-windows reaches
 # the memory through the byte windows of nice_cpu's DEVICES.md §9, which
 # niceemu has from V2.0 on, and NiceMonMEGA65 from V2.0 on (LOG.md,
 # 2026-11-11).
 NICEFLAGS = -O 2 -D NDEBUG --no-bounds-checks --trust-alignment --byte-windows \
-            --stack 8192 --memory 196608 --symbols --keep
+            --stack 8192 --memory 262144 --symbols --keep
 # The MEGA65: the same, built for the monitor, which loads it at 0x40000.
 MONFLAGS = $(NICEFLAGS) --monitor
 # The minimal build (src/ui/mini.c), for the Nexys4DDR's 56K words

@@ -2,6 +2,27 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-20: Four pages of linear memory, for the moves in SAN
+
+The windowed front end keeps the moves of the game in SAN, 8 bytes
+each for 512 moves, and the principal variations of its search and
+its ponder, for #35. With three pages, 196608 bytes, its linear memory
+was 3384 bytes short (199992 needed). The NICE builds now have four
+pages, 262144 bytes, which leaves room for the later stages of #35
+(the PGN of a game, the file panel).
+
+- `make size`: the MEGA65's windowed front end needs 86121 words of
+  122842, where 69153; the text front end 85861, where 68793. The
+  Nexys4DDR's builds do not use NICEFLAGS, and are as before.
+- The `.bin` file does not hold the memory: the text front end's has
+  22752 lines, against 22518 with three pages, so the load from the
+  card takes about as long. The image budget counts the address of the
+  end, which the code after the memory (about 600 words) moves with
+  it.
+- The windowed front end's SAN of the PV is made in the search's
+  callback, at the root. The fixed tests (`tests/screen*.keys`) show
+  the same depths, scores, and nodes as before.
+
 ## 2026-12-20: nice_cpu V4.0, and NiceMonMEGA65 V4.0.1
 
 NiceMonMEGA65 V4.0 runs a program at `0x40000`, where `0x8000`, with

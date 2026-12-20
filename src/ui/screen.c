@@ -6,7 +6,9 @@
  * in row 24. The right half has the players and their clocks, the
  * state of the game,
  * what the engine is thinking, the moves, the move being typed, and
- * the keys. Both take rows 0 to 24, and the rows below are blank.
+ * the keys. The moves and the principal variation are in SAN; a move
+ * is typed in coordinate notation, as the letters N, B, R, Q, and K
+ * are keys of their own. Both take rows 0 to 24, and the rows below are blank.
  *
  * The keys:
  *   Arrows          move the cursor on the board
@@ -52,7 +54,8 @@
  * codes 0x80 to 0xEB, and shows the font RAM (nice_cpu's DEVICES.md
  * §1.8). On Q it shows the ROM again.
  *
- * Each move is also written to the console, as "move e2e4", the end of
+ * Each move is also written to the console, in coordinate notation for
+ * the tools that read it, as "move e2e4", the end of
  * the game as "result ...", and the position at the end as "fen ...".
  * The program ends on Q, or at the end of the console's input, which
  * leaves the screen as it is.
@@ -160,6 +163,13 @@ enum
 #define MAX_PLAYED 512
 
 static move_t played[MAX_PLAYED];  // The moves of the game
+static char   played_san[MAX_PLAYED][ENGINE_SAN_MAX]; // And in SAN
+
+static void copy_san(char *to, const char *from)
+{
+    while ((*to++ = *from++) != '\0')
+        ;
+}
 static int    n_played;
 static int    human;               // The side the player has: 1 white, -1 black
 static int    flipped;             // Black at the bottom
@@ -277,14 +287,19 @@ static move_t view_move(const char *s)
 // expects of the player, while the player thinks (see the top).
 static int    ponder_on = 1;       // P turns it off
 static move_t expected;            // The player's move the engine expects, or 0
+static char   expected_san[ENGINE_SAN_MAX];
 static int    pondering;           // The search runs on the player's time
 static move_t ponder_miss;         // The player's move, if not the expected one
 static int    ponder_stop;         // A key that needs the engine's board
 static engine_info_t ponder_info;  // Of the last iteration of the ponder
 static int    have_ponder_info;
+static char   ponder_san[ENGINE_MAX_PV][ENGINE_SAN_MAX]; // Its PV in SAN
+static int    ponder_n_san;
 
 // What the engine thought about its last move.
 static engine_info_t info;
+static char   info_san[ENGINE_MAX_PV][ENGINE_SAN_MAX]; // Its PV in SAN
+static int    info_n_san;           // The moves of the PV in info_san
 static int    have_info;           // 1 if info is set, 2 if the move was the book's
 static int    thinking;
 
@@ -648,10 +663,9 @@ static void draw_info(void)
     int col = PX, row = ROW_PV;
     if (have_info == 1)
         col = put_str(col, row, COLOR(PANEL, DIM), "PV");
-    for (int i = 0; have_info == 1 && i < info.pv_len; ++i)
+    for (int i = 0; have_info == 1 && i < info_n_san; ++i)
     {
-        char m[8];
-        engine_move_to_str(info.pv[i], m);
+        const char *m = info_san[i];
         int len = 1;
         while (m[len - 1])
             ++len; // The move and a space
@@ -668,7 +682,8 @@ static void draw_info(void)
         clear_to_end(col, row);
 }
 
-// Two columns of moves: "12. e2e4  e7e5". The last ones that fit.
+// Two columns of moves: "12. Nf3    Nc6", each move in 7 columns and
+// a space. The last ones that fit.
 static void draw_moves(void)
 {
     draw_line(ROW_MOVES - 1, COLOR(PANEL, DIM), "Moves");
@@ -684,14 +699,10 @@ static void draw_moves(void)
         char buf[20];
         char *p = fmt_uint(buf, (uint32_t) k + 1);
         p = fmt_str(p, ". ");
-        int c = col + (k + 1 < 10 ? 2 : k + 1 < 100 ? 1 : 0);
+        int c = col + (k + 1 < 10 ? 1 : 0);
         c = put_str(c, row, COLOR(PANEL, DIM), buf);
         for (int h = 0; h < 2 && 2 * k + h < n_played; ++h)
-        {
-            char m[8];
-            engine_move_to_str(played[2 * k + h], m);
-            put_str(c + 6 * h, row, COLOR(PANEL, TEXT), m);
-        }
+            put_str(c + 8 * h, row, COLOR(PANEL, TEXT), played_san[2 * k + h]);
     }
 }
 
@@ -906,11 +917,14 @@ static void play(move_t m)
     if (flagged)
         return;
     int side = view.side < 0;
+    char san[ENGINE_SAN_MAX];
+    engine_move_to_san(m, san);
     if (n_played >= MAX_PLAYED || engine_make_move(m))
     {
         message = "The game is too long.";
         return;
     }
+    copy_san(played_san[n_played], san);
     played[n_played++] = m;
     clock_bonus[side] += controls[control].inc;
     snapshot(&view);
@@ -1032,16 +1046,37 @@ static int stop_search(void)
     return 0;
 }
 
+// Writes the moves of a principal variation in SAN to san, and
+// returns how many it wrote: all, unless the history is full. The
+// engine's board is at the root of the search while on_info runs, so
+// the moves are made on it, and taken back.
+static int pv_san(const engine_info_t *in, char san[][ENGINE_SAN_MAX])
+{
+    int n = 0;
+    while (n < in->pv_len)
+    {
+        engine_move_to_san(in->pv[n], san[n]);
+        if (engine_make_move(in->pv[n]))
+            break;
+        ++n;
+    }
+    for (int i = 0; i < n; ++i)
+        engine_undo();
+    return n;
+}
+
 static int on_info(const engine_info_t *in)
 {
     if (pondering)
     {
         // The info of the engine's last move stays on the screen.
         ponder_info = *in;
+        ponder_n_san = pv_san(in, ponder_san);
         have_ponder_info = 1;
         return 0;
     }
     info = *in;
+    info_n_san = pv_san(in, info_san);
     have_info = 1;
     draw_info();
     clock_tick();
@@ -1123,6 +1158,7 @@ static void ponder_hit(void)
     clock_tick();
     if (flagged)
         return;
+    copy_san(played_san[n_played], expected_san);
     played[n_played++] = expected;
     clock_bonus[view.side < 0] += controls[control].inc;
     log_move(expected);
@@ -1131,6 +1167,9 @@ static void ponder_hit(void)
     pondering = 0;
     thinking = 1;
     info = ponder_info;
+    for (int i = 0; i < ponder_n_san; ++i)
+        copy_san(info_san[i], ponder_san[i]);
+    info_n_san = ponder_n_san;
     have_info = have_ponder_info;
     clear_selection();
     set_times();
@@ -1144,6 +1183,7 @@ static void ponder(void)
 {
     move_t e = expected;
     expected = 0;
+    engine_move_to_san(e, expected_san);
     if (n_played + 1 >= MAX_PLAYED || engine_make_move(e))
         return;
     if (engine_result() != ENGINE_PLAYING)

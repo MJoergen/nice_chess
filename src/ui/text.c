@@ -6,7 +6,8 @@
  *   fen FEN         set up a position
  *   show            the board, and the position as FEN
  *   moves           the legal moves
- *   move M, or M    make a move in coordinate notation, such as e2e4
+ *   move M, or M    make a move in coordinate notation, such as e2e4,
+ *                   or in SAN, such as Nf3 or O-O
  *   undo            take back the last move
  *   go [LIMITS]     the engine moves (see below)
  *   perft N         count the leaf nodes of the move tree of depth N
@@ -262,9 +263,20 @@ static int print_result(void)
     return result;
 }
 
-static void do_move(const char *s)
+// The legal move that s names, in coordinate notation, such as e2e4,
+// or in SAN, such as Nf3, or 0.
+static move_t parse_move(const char *s)
 {
     move_t m = engine_parse_move(s, NULL);
+    const char *end;
+    if (!m && (m = engine_parse_san(s, &end)) != 0 && *end != '\0')
+        m = 0;
+    return m;
+}
+
+static void do_move(const char *s)
+{
+    move_t m = parse_move(s);
     if (!m)
     {
         printf("Illegal move: %s\n", s);
@@ -278,12 +290,16 @@ static void do_move(const char *s)
     print_result();
 }
 
-// True for a word such as e2e4 or e7e8q, legal or not.
+// True for a word that starts as a move does, legal or not: in
+// coordinate notation, such as e2e4, or in SAN, such as e4, exd5,
+// Nf3, or O-O. No command starts so.
 static int looks_like_move(const char *s)
 {
-    return s[0] >= 'a' && s[0] <= 'h' && s[1] >= '1' && s[1] <= '8'
-        && s[2] >= 'a' && s[2] <= 'h' && s[3] >= '1' && s[3] <= '8'
-        && (s[4] == '\0' || (strchr("qrbnQRBN", s[4]) && s[5] == '\0'));
+    if (!strncmp(s, "O-O", 3) || !strncmp(s, "0-0", 3))
+        return 1;
+    if (s[0] && strchr("NBRQK", s[0]))
+        return s[1] && strchr("abcdefgh12345678x", s[1]);
+    return s[0] >= 'a' && s[0] <= 'h' && s[1] && strchr("12345678x", s[1]);
 }
 
 static void print_book(void)
@@ -936,7 +952,7 @@ static int remote_command(const char *cmd, char *arg)
             r_move(m);
             return 1;
         }
-        move_t m = engine_parse_move(strcmp(cmd, "move") ? cmd : arg, NULL);
+        move_t m = parse_move(strcmp(cmd, "move") ? cmd : arg);
         if (m)
             r_move(m);
         else
@@ -1096,7 +1112,7 @@ int main(void)
                 print_book();
         }
         else if (!strcmp(cmd, "help"))
-            printf("Commands: new, fen FEN, show, moves, move M (or just M), undo,\n"
+            printf("Commands: new, fen FEN, show, moves, move M (or just M; e2e4 or Nf3), undo,\n"
                    "go [depth N | nodes N | movetime MS | ...], perft N, divide N,\n"
                    "book [on | off], remote [IP | auto [LIMITS] | auto off | off],\n"
                    "uci, help, quit\n"

@@ -72,9 +72,11 @@ with `info string result` and the result, and `bestmove 0000`.
 
 The board is on the 80×32 screen, in the top 25 rows; the rows below
 are blank. Move with the cursor keys and RETURN, or type a move such as
-`e2e4` and RETURN. A promotion by the cursor keys is to a queen; for
-another piece, type the move, such as `e7e8n`. Space is RETURN, INST/DEL
-erases a typed move, and ESC drops a piece picked up or a typed move.
+`e2e4` and RETURN. The moves of the game, and the engine's principal
+variation, are shown in SAN, such as `Nf3` or `exd5`. A promotion by
+the cursor keys is to a queen; for another piece, type the move, such
+as `e7e8n`. Space is RETURN, INST/DEL erases a typed move, and ESC
+drops a piece picked up or a typed move.
 
 The other keys are on the screen:
 
@@ -165,9 +167,10 @@ it; on the host, pondering was worth about 60 Elo at 10+0.1 (LOG.md).
 card the same way as `nice_chess-TAG.bin`, but its terminal is the debug UART, or
 `nc IP 4510` over Ethernet, so it needs a host.
 
-Type `help` for the commands. Moves are in coordinate notation, such
-as `e2e4` or `e7e8q`, and `go` makes the engine move: 5 seconds on the
-board. `go depth 4` or `go nodes 20000` are quicker. `book on` makes
+Type `help` for the commands. A move is typed in coordinate notation,
+such as `e2e4` or `e7e8q`, or in SAN, such as `Nf3`, `exd5`, or `O-O`.
+The text front end writes moves in coordinate notation, as UCI does.
+`go` makes the engine move: 5 seconds on the board. `go depth 4` or `go nodes 20000` are quicker. `book on` makes
 `go` play from the opening book, where the position is in it, and
 `book` lists its moves.
 
