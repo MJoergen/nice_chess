@@ -89,8 +89,8 @@ The other keys are on the screen:
 - O: the opening book on or off.
 - P: pondering on or off.
 - Z: set up a position (Setting up a position, below).
-- W: save the position or the game, or load a position (Positions and
-  games in files, below).
+- W: save the position or the game, or load one (Positions and games in
+  files, below).
 - L: play another board over the network (Remote play, below).
 - ESC: make the engine move now.
 - Q: clear the screen and return to BASIC.
@@ -199,10 +199,14 @@ in `.pgn`. Make the folder on the card with a PC, as the folders `NICE`
 and `CHESS` in it. Without it, W says so, and does not open.
 
 W opens the panel of the files, in place of the game's. It lists the
-positions.
+positions and the games.
 
-- The cursor keys up and down choose a position, and RETURN loads it.
-  The game from the position is a new game, as after a setup.
+- The cursor keys up and down choose a file, and RETURN loads it. The
+  game from a position is a new game, as after a setup. A game loads
+  with its moves, from the position of its FEN tag or the opening
+  position, and goes on from its last move as a new game would: you
+  have the side to move, the clocks start again, and the book is not
+  used. U takes back its moves too.
 - Typing a name, of up to 16 letters, digits, `-`, and `_`, and RETURN
   saves the position as that name and `.fen`.
 - The cursor keys left and right change what RETURN saves: the
@@ -214,7 +218,13 @@ positions.
 
 The clock stops while the panel is open, and loading is off in remote
 play. A file of FEN made on a PC can be loaded too: the first line of
-the file that is not blank is its FEN. Games do not load.
+the file that is not blank is its FEN.
+
+A PGN file made elsewhere loads too, but only its first game, and of
+that only the main line: comments, variations, and NAGs are skipped. A
+move that is not legal ends the load, after the moves before it, and
+the message says which. So does a game longer than the 448 plies the
+engine's history holds. Of `games.pgn`, the first game is the oldest.
 
 At the end of each game, the game is added to the end of
 `NICE/CHESS/games.pgn`. The panel's message says so, or why it was not.
@@ -243,8 +253,10 @@ The text front end writes moves in coordinate notation, as UCI does.
 `save NAME` writes the position to the file `NAME.fen` of
 `NICE/CHESS` on the card, and `load NAME` sets up the position of that
 file, as `fen` does. `save NAME.pgn` writes the game as PGN: the moves
-since the last `new` or `fen`, with the players "?" and no clocks. A
-name with an extension must end in `.fen` or `.pgn`.
+since the last `new` or `fen`, with the players "?" and no clocks.
+`load NAME.pgn` loads the first game of the file, as W does, and says
+how many plies it made. A name with an extension must end in `.fen` or
+`.pgn`.
 
 `go` makes the engine move: 5 seconds on the board. `go depth 4` or `go nodes 20000` are quicker. `book on` makes
 `go` play from the opening book, where the position is in it, and

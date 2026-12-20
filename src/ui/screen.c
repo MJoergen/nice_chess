@@ -53,12 +53,13 @@
  * remote play. The position is written to the console, as
  * "position FEN".
  *
- * W opens the panel of the files: the .fen files of the platform's
+ * W opens the panel of the files: the .fen and .pgn files of the platform's
  * folder (files.h), NICE/CHESS on the card, in place of the game's
  * rows. Without that folder, or files, W says so and does not open.
  *   Up, Down        choose a file
- *   Enter           load it: a new game from it, as from a setup; not
- *                   in remote play
+ *   Enter           load it: a new game from it, as from a setup, with
+ *                   the moves of a game (files_load_pgn); not in
+ *                   remote play
  *   a-z 0-9 - _     type a name, of up to 16; Enter then saves the
  *                   position as NAME.fen, or the game as NAME.pgn, and
  *                   replaces a file of that name only after a second
@@ -831,7 +832,7 @@ static void draw_files(void)
     char buf[56];
     fmt_str(fmt_str(buf, "Files of "), platform_folder());
     draw_line(ROW_STATUS, COLOR(PANEL, BRIGHT), buf);
-    draw_line(ROW_FILES - 1, COLOR(PANEL, DIM), f_n ? "" : "No .fen files yet.");
+    draw_line(ROW_FILES - 1, COLOR(PANEL, DIM), f_n ? "" : "No .fen or .pgn files yet.");
     for (int row = 0; row < FILE_ROWS; ++row)
     {
         int i = f_top + row;
@@ -1886,15 +1887,32 @@ static const char *edit_problem(void)
     return 0;
 }
 
-// A new game from the engine's position, which Z set up or W loaded:
-// the player has the side to move, and the book is not used.
+// A new game from the engine's position, which Z set up or W loaded,
+// with the moves of a loaded game: the player has the side to move, and
+// the book is not used.
 static void play_set_up(void)
 {
+    static move_t moves[ENGINE_MAX_GAME];
     char fen[ENGINE_FEN_MAX];
     set_up = 1;
     human = engine_side_to_move();
     flipped = human < 0;
+
+    // The moves of a loaded game, taken back and made again, for their
+    // SAN; the clocks start full.
+    int n = engine_game_moves(moves);
+    for (int i = 0; i < n; ++i)
+        engine_undo();
     reset_game();
+    for (int i = 0; i < n && n_played < MAX_PLAYED; ++i)
+    {
+        int side = engine_side_to_move() < 0;
+        engine_move_to_san(moves[i], played_san[n_played]);
+        engine_make_move(moves[i]);
+        played[n_played++] = moves[i];
+        record_clock(side);
+    }
+    snapshot(&view);
     engine_get_fen(fen);
     console_print("position ");
     console_print(fen);
@@ -1993,7 +2011,8 @@ static void file_error(int err)
     file_message(files_error(err));
 }
 
-// Opens the panel, with the .fen files of the folder, if it is there.
+// Opens the panel, with the .fen and .pgn files of the folder, if it is
+// there.
 static void open_files(void)
 {
     int h = platform_dir_open();
@@ -2010,7 +2029,7 @@ static void open_files(void)
         int len = 0;
         while (name[len])
             ++len;
-        if (f_n == MAX_FILES || len >= FILES_NAME_MAX || files_kind(name) != FILES_FEN)
+        if (f_n == MAX_FILES || len >= FILES_NAME_MAX || files_kind(name) == FILES_OTHER)
             continue;
         int i = f_n++;
         for (; i > 0 && name_before(name, f_names[i - 1]); --i)
@@ -2145,7 +2164,9 @@ static void load_file(void)
         file_message("Not in remote play.");
         return;
     }
-    int r = files_load_fen(f_names[f_sel]);
+    files_pgn_t info;
+    int pgn = files_kind(f_names[f_sel]) == FILES_PGN;
+    int r = pgn ? files_load_pgn(f_names[f_sel], &info) : files_load_fen(f_names[f_sel]);
     if (r)
     {
         file_error(r);
@@ -2155,6 +2176,14 @@ static void load_file(void)
     copy_name(name, f_names[f_sel]);
     play_set_up();
     file_done("loaded", "Loaded ", name);
+    if (pgn && info.stop == FILES_E_MOVE)
+    {
+        // "Stopped at Qh5: not legal."
+        fmt_str(fmt_str(fmt_str(msg_buf, "Stopped at "), info.word), ": not legal.");
+        file_message(msg_buf);
+    }
+    else if (pgn && info.stop)
+        file_error(info.stop);
 }
 
 // A key while the panel is open; k is in lower case.

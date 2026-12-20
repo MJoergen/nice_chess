@@ -321,6 +321,222 @@ int files_save_pgn(const char *name, const files_game_t *g, int append)
     return w.err ? w.err : c;
 }
 
+/***************************************************************
+ * Loading a game
+ ***************************************************************/
+typedef struct
+{
+    int  handle, err;
+    int  n, i;
+    char buf[256];
+} reader_t;
+
+// The next byte of the file, or -1 at its end or at an error.
+static int r_get(reader_t *r)
+{
+    if (r->i == r->n)
+    {
+        if (r->err)
+            return -1;
+        int n = platform_file_read(r->handle, r->buf, (int) sizeof r->buf);
+        if (n <= 0)
+        {
+            r->err = n < 0 ? n : 1;  // 1: the end
+            return -1;
+        }
+        r->n = n;
+        r->i = 0;
+    }
+    return (unsigned char) r->buf[r->i++];
+}
+
+static int is_space(int c)
+{
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+// Skips to the end of the line, and returns the byte after it.
+static int skip_line(reader_t *r)
+{
+    int c;
+    while ((c = r_get(r)) != -1 && c != '\n')
+        ;
+    return c == -1 ? -1 : r_get(r);
+}
+
+// Reads a tag, after its [: its name, and its value, to value, of
+// size bytes. Returns the byte after the ].
+static int read_tag(reader_t *r, char *name, int name_size, char *value, int size)
+{
+    int c, n = 0;
+    while ((c = r_get(r)) != -1 && is_space(c))
+        ;
+    for (; c != -1 && !is_space(c) && c != '"' && c != ']'; c = r_get(r))
+        if (n + 1 < name_size)
+            name[n++] = (char) c;
+    name[n] = '\0';
+    n = 0;
+    while (c != -1 && c != '"' && c != ']')
+        c = r_get(r);
+    if (c == '"')
+        while ((c = r_get(r)) != -1 && c != '"')
+        {
+            if (c == '\\' && (c = r_get(r)) == -1)
+                break;
+            if (n + 1 < size)
+                value[n++] = (char) c;
+        }
+    value[n] = '\0';
+    while (c != -1 && c != ']' && c != '\n')
+        c = r_get(r);
+    return c == -1 ? -1 : r_get(r);
+}
+
+static int same_text(const char *a, const char *b)
+{
+    while (*a && *a == *b)
+        ++a, ++b;
+    return *a == *b;
+}
+
+// Whether a word is a move number: digits, then dots, or a dot.
+static int number_end(const char *w)
+{
+    int i = 0;
+    while (w[i] >= '0' && w[i] <= '9')
+        ++i;
+    if (i == 0 && w[0] != '.')
+        return 0;
+    int j = i;
+    while (w[j] == '.')
+        ++j;
+    return j > i ? j : 0;
+}
+
+int files_load_pgn(const char *name, files_pgn_t *info)
+{
+    reader_t r;
+    r.err = r.n = r.i = 0;
+    info->plies = info->stop = 0;
+    info->word[0] = '\0';
+    r.handle = platform_file_open(name, PLATFORM_READ);
+    if (r.handle < 0)
+        return r.handle;
+
+    char fen[ENGINE_FEN_MAX + 8];
+    char tag[16];
+    int have_tags = 0, set = 0, depth = 0, line_start = 1;
+    fen[0] = '\0';
+    int c = r_get(&r);
+    while (c != -1)
+    {
+        if (line_start && c == '%')
+        {
+            c = skip_line(&r);
+            continue;
+        }
+        line_start = c == '\n';
+        if (c == '{')
+        {
+            while ((c = r_get(&r)) != -1 && c != '}')
+                ;
+            c = r_get(&r);
+            continue;
+        }
+        if (c == ';')
+        {
+            c = skip_line(&r);
+            line_start = 1;
+            continue;
+        }
+        if (c == '(' || c == ')')
+        {
+            depth += c == '(' ? 1 : depth > 0 ? -1 : 0;
+            c = r_get(&r);
+            continue;
+        }
+        if (c == '[' && depth == 0)
+        {
+            if (set)
+                break;          // The tags of the next game
+            char value[ENGINE_FEN_MAX + 8];
+            c = read_tag(&r, tag, (int) sizeof tag, value, (int) sizeof value);
+            line_start = 1;
+            have_tags = 1;
+            if (same_text(tag, "FEN"))
+                for (int i = 0; (fen[i] = value[i]) != '\0'; ++i)
+                    ;
+            continue;
+        }
+        if (is_space(c) || depth > 0)
+        {
+            c = r_get(&r);
+            continue;
+        }
+
+        // A word of the moves
+        char w[24];
+        int n = 0;
+        for (; c != -1 && !is_space(c) && c != '{' && c != '(' && c != ')' && c != ';'
+               && c != '[' && c != '}'; c = r_get(&r))
+            if (n + 1 < (int) sizeof w)
+                w[n++] = (char) c;
+        w[n] = '\0';
+        if (n == 0)
+        {
+            c = r_get(&r);      // A stray }
+            continue;
+        }
+        if (w[0] == '$')
+            continue;           // A NAG
+        if (!set)
+        {
+            if (engine_set_fen(fen[0] ? fen : ENGINE_START_FEN, 0))
+            {
+                platform_file_close(r.handle);
+                return FILES_E_FEN;
+            }
+            set = 1;
+        }
+        const char *m = w + number_end(w);
+        if (*m == '\0')
+            continue;           // A move number alone
+        if (same_text(m, "1-0") || same_text(m, "0-1") || same_text(m, "1/2-1/2") || same_text(m, "*"))
+            break;              // The result ends the game
+        const char *end;
+        move_t mv = engine_parse_san(m, &end);
+        if (!mv || *end != '\0')
+        {
+            info->stop = FILES_E_MOVE;
+            int i = 0;
+            for (; m[i] && i + 1 < (int) sizeof info->word; ++i)
+                info->word[i] = m[i];
+            info->word[i] = '\0';
+            break;
+        }
+        if (engine_make_move(mv))
+        {
+            info->stop = FILES_E_LONG;
+            break;
+        }
+        ++info->plies;
+    }
+    int err = r.err < 0 ? r.err : 0;
+    platform_file_close(r.handle);
+    if (!set)
+    {
+        if (err)
+            return err;
+        if (!have_tags)
+            return FILES_E_NOGAME;
+        if (engine_set_fen(fen[0] ? fen : ENGINE_START_FEN, 0))
+            return FILES_E_FEN;
+    }
+    else if (err && !info->stop)
+        info->stop = err;
+    return 0;
+}
+
 #define ERROR_MAX 64
 static char buf[ERROR_MAX];
 
@@ -351,7 +567,9 @@ const char *files_error(int err)
         case PLATFORM_E_NOFILES:  return "No files on this machine.";
         case FILES_E_FEN:         return "The file has no valid FEN.";
         case FILES_E_KIND:        return "A name ends in .fen or .pgn.";
-        case FILES_E_GAME:        return "Only positions load, from .fen files.";
+        case FILES_E_NOGAME:      return "The file has no game.";
+        case FILES_E_MOVE:        return "A move is not legal.";
+        case FILES_E_LONG:        return "The game is too long.";
         case PLATFORM_E_NOFOLDER:
         {
             const char *f = platform_folder();

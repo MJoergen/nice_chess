@@ -6,8 +6,13 @@ saved games.pgn
 saved g.pgn
 files It is there: Enter again replaces it.
 saved g.pgn
-fen R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1
-card games.pgn 261
+position 8/R7/4k3/8/8/8/8/4K3 w - - 4 3
+loaded illegal.pgn
+files Stopped at Qh5: not legal.
+position r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 3 5
+loaded odd.pgn
+fen r1bqkbnr/1ppp1ppp/p1n5/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 4
+card games.pgn 262
 card> [Event "Casual game"]
 card> [Site "?"]
 card> [Date "????.??.??"]
@@ -21,7 +26,7 @@ card> [TimeControl "180+2"]
 card> 
 card> 1. Ra8# { [%clk 0:03:02] } 1-0
 card> 
-card g.pgn 261
+card g.pgn 262
 card> [Event "Casual game"]
 card> [Site "?"]
 card> [Date "????.??.??"]
@@ -35,6 +40,27 @@ card> [TimeControl "180+2"]
 card> 
 card> 1. Ra8# { [%clk 0:03:02] } 1-0
 card> 
+card illegal.pgn 85
+card> [FEN "4k3/8/8/8/8/8/8/R3K3 w Q - 0 1"]
+card> [SetUp "1"]
+card> 
+card> 1. Ra8+ Kd7 2. Ra7+ Ke6 3. Qh5 *
 card mate.fen 34
 card> 6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1
+card odd.pgn 291
+card> % A line for the software, skipped
+card> [Event "Odd \"one\""]
+card> [Site "?"]
+card> [White "A"]
+card> [Black "B"]
+card> [Result "1-0"]
+card> 
+card> ; a comment to the end of the line
+card> 1.e4 {a comment
+card> over two lines} e5 $1 2. Nf3!? (2. Bc4 Nc6 (2... Nf6) 3. Qh5) 2... Nc6
+card> 3.Bb5 a6 4. Ba4 Nf6 5. O-O 1-0
+card> 
+card> [Event "Second"]
+card> 
+card> 1. d4 d5 *
 exit 0

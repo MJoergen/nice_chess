@@ -48,7 +48,8 @@
   second in niceemu, the MEGA65's rate, and real time on a board.
 - `ui/files.c`: positions and games in files, for both front ends: FEN
   saved to a file of the platform's folder, and loaded from it, games
-  written as PGN, and the texts of the errors of the files.
+  written as PGN, and the first game of a PGN file loaded, and the
+  texts of the errors of the files.
 - `ui/version.h`: the version the front ends show, from
   `build/gen/version.c`, which the Makefile writes (`VERSION`).
 - `ui/text.c`: the text front end, on the console, and UCI, and

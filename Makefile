@@ -157,7 +157,7 @@ STAMP     := $(shell date +%Y%m%d-%H%M%S)
 PGN        = $(PGNDIR)/$@-$(STAMP).pgn
 export CUTECHESS ORDO STOCKFISH NODES LEVELS STRENGTHS ELOS OPPONENTS GAMES CONCURRENCY BOOK
 
-.PHONY: FORCE help all test pieces host-test nice-test tools-test file-test perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini match-mchess2 rate analyze openings size profile deps clean distclean
+.PHONY: FORCE help all test pieces host-test nice-test tools-test file-test perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini match-mchess2 rate analyze pgn-games openings size profile deps clean distclean
 .PHONY: board-text board-screen board-test board-game board-match board-stockfish board-remote dist release-check
 help:
 	@echo "nice_chess: a chess engine for the NICE system"
@@ -182,6 +182,8 @@ help:
 	@echo "  make rate          a rating of each level: cutechess-cli games against Stockfish's UCI_Elo levels, and Ordo"
 	@echo "                     (STRENGTHS=\"1 2 3 4 5\" rates the strengths too, LEVELS= no level)"
 	@echo "                     (OPPONENTS=\"NAME=ELO=COMMAND ...\" adds engines anchored at ELO)"
+	@echo "  make pgn-games     load the first game of each PGN file of games/ in the text front end, save it,"
+	@echo "                     and compare the two by python-chess"
 	@echo "  make analyze       Stockfish's scores of the games of PGNFILE=FILE, and the patterns in PLAYER's play"
 	@echo "                     (PLAYER=nice_chess; MOVETIME=1000 ms a position; about 10 minutes for 100 games)"
 	@echo "  make size          the size of the MEGA65 builds and of the Nexys4DDR's, against the boards' budgets"
@@ -405,9 +407,9 @@ file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin b
 	@rm -rf build/test/files && mkdir -p build/test/files
 	@NICE_CHESS_DIR=build/test/files tools/runtest.sh host_files files /dev/null host build/host/filetest
 	@NICE_CHESS_DIR=build/test/nofolder tools/runtest.sh host_files_nofolder files_nofolder /dev/null host build/host/filetest
-	@rm -rf build/test/files && mkdir -p build/test/files && cp tests/bad.fen build/test/files/
+	@rm -rf build/test/files && mkdir -p build/test/files && cp tests/bad.fen tests/odd.pgn tests/illegal.pgn build/test/files/
 	@NICE_CHESS_DIR=build/test/files SOURCE_DATE_EPOCH=0 tools/runtest.sh host_text_files text_files tests/text_files.input host build/host/chess_text
-	@tools/check_pgn.py build/test/files/*.pgn
+	@tools/check_pgn.py build/test/files/game.pgn build/test/files/long.pgn build/test/files/long2.pgn
 	@tools/runtest.sh mega65_files_none files_none /dev/null nice build/test/mon_filetest.bin
 	@tools/runtest.sh mega65_screen_nofiles screen_nofiles tests/screen_nofolder.keys screen build/test/mon_chess_screen.bin
 	@missing=; for t in mkfs.fat mmd mcopy mdir mtype; do command -v $$t > /dev/null || missing="$$missing $$t"; done; \
@@ -418,11 +420,11 @@ file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin b
 	else \
 	    tools/card.sh build/test/card.img && $(ROMRUN) mega65_files files_rom tests/files_rom.input rom build/mega65/filetest.bin || exit 1; \
 	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_files_nofolder files_nofolder tests/files_rom.input rom build/mega65/filetest.bin || exit 1; \
-	    tools/card.sh build/test/card.img tests/bad.fen && $(ROMRUN) mega65_text_files text_files_rom build/test/text_files_rom.input rom build/mega65/chess_text.bin || exit 1; \
+	    tools/card.sh build/test/card.img tests/bad.fen tests/odd.pgn tests/illegal.pgn && $(ROMRUN) mega65_text_files text_files_rom build/test/text_files_rom.input rom build/mega65/chess_text.bin || exit 1; \
 	    tools/card.sh build/test/card.img && $(ROMRUN) mega65_screen_files screen_files build/test/screen_files_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_screen_nofolder screen_nofolder build/test/screen_nofolder_rom.input rom build/mega65/chess_screen.bin || exit 1; \
-	    tools/card.sh build/test/card.img tests/mate.fen && $(ROMRUN) mega65_screen_pgn screen_pgn build/test/screen_pgn_rom.input rom build/mega65/chess_screen.bin || exit 1; \
-	    rm -rf build/test/pgn && mkdir -p build/test/pgn && mcopy -i build/test/card.img '::NICE/CHESS/*.pgn' build/test/pgn/ && tools/check_pgn.py build/test/pgn/*.pgn || exit 1; \
+	    tools/card.sh build/test/card.img tests/mate.fen tests/odd.pgn tests/illegal.pgn && $(ROMRUN) mega65_screen_pgn screen_pgn build/test/screen_pgn_rom.input rom build/mega65/chess_screen.bin || exit 1; \
+	    rm -rf build/test/pgn && mkdir -p build/test/pgn && mcopy -i build/test/card.img '::NICE/CHESS/*.pgn' build/test/pgn/ && tools/check_pgn.py build/test/pgn/g.pgn build/test/pgn/games.pgn || exit 1; \
 	fi
 
 # The tests of the tools: tools/test_*.py.
@@ -536,6 +538,23 @@ match-mchess2: build/host/chess_text build/host/mchess2
 rate: build/host/chess_fast $(BOOK)
 	@mkdir -p $(PGNDIR)
 	PGN=$(PGN) tools/rate.sh
+
+# The PGN of the games of games/ (not in git), from match.py, cutechess-
+# cli, and the front ends: the first game of each file, loaded by the
+# text front end on the host and saved again, has the same first
+# position and moves (tools/check_pgn.py --same, with python-chess).
+# Each file is copied to in.pgn, and saved as out.pgn, over the last.
+PGNGAMES = build/test/pgn-games
+pgn-games: build/host/chess_text
+	@mkdir -p $(PGNGAMES)
+	@n=0; for f in games/*.pgn; do \
+	    [ -f "$$f" ] || continue; n=$$((n + 1)); \
+	    cp "$$f" $(PGNGAMES)/in.pgn; \
+	    printf 'load in.pgn\nsave out.pgn\nquit\n' | NICE_CHESS_DIR=$(PGNGAMES) build/host/chess_text \
+	        | grep -E '^> (Loaded|Cannot)' | sed "s|^> |$$f: |"; \
+	    tools/check_pgn.py --same $(PGNGAMES)/in.pgn $(PGNGAMES)/out.pgn > $(PGNGAMES)/check.txt \
+	        || { cat $(PGNGAMES)/check.txt; exit 1; }; \
+	done; echo "OK pgn-games: $$n files"
 
 # The patterns in an engine's games, by Stockfish at full strength
 # (tools/analyze.py): PGNFILE=FILE, as cutechess-cli writes it, and

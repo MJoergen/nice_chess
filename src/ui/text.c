@@ -8,8 +8,9 @@
  *   save NAME       write the position as FEN to the file NAME, with
  *                   .fen added when NAME has no extension, or the game
  *                   as PGN when NAME ends in .pgn
- *   load NAME       set up the position of the .fen file NAME, with
- *                   .fen added the same way; not in a remote game. The files are in the
+ *   load NAME       set up the position of the file NAME, with .fen
+ *                   added the same way, or of a .pgn file, the first
+ *                   game's, with its moves; not in a remote game. The files are in the
  *                   folder of the platform (platform.h): NICE/CHESS of
  *                   the card on the MEGA65.
  *   moves           the legal moves
@@ -344,20 +345,30 @@ static void do_file(const char *cmd, const char *arg)
     int save = !strcmp(cmd, "save");
     int r = files_name(arg, ".fen", name);
     int pgn = r == 0 && files_kind(name) == FILES_PGN;
-    if (r == 0 && !save && pgn)
-        r = FILES_E_GAME;
     if (r == 0 && !save && r_playing)
     {
         printf("Not in a remote game\n");
         return;
     }
+    files_pgn_t info;
     if (r == 0)
-        r = !save ? files_load_fen(name) : pgn ? save_pgn(name) : files_save_fen(name);
+        r = save ? (pgn ? save_pgn(name) : files_save_fen(name))
+                 : pgn ? files_load_pgn(name, &info) : files_load_fen(name);
     if (r)
         printf("Cannot %s %s: %s\n", cmd, *arg && r != PLATFORM_E_NAME && r != FILES_E_KIND ? name
                                           : *arg ? arg : "\"\"", files_error(r));
-    else
+    else if (save || !pgn)
         printf("%s %s\n", save ? "Saved" : "Loaded", name);
+    else
+    {
+        // "Loaded g.pgn: 12 plies", and why it stopped early
+        printf("Loaded %s: %d plies", name, info.plies);
+        if (info.stop == FILES_E_MOVE)
+            printf(", stopped at %s: not a legal move", info.word);
+        else if (info.stop)
+            printf(", stopped: %s", files_error(info.stop));
+        printf("\n");
+    }
 }
 
 static void print_book(void)

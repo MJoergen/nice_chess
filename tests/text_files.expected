@@ -5,11 +5,19 @@ rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
 Loaded two.fen
 rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1
 Saved game.pgn
-Cannot load game.pgn: Only positions load, from .fen files.
+Loaded game.pgn: 2 plies
 Cannot save x.txt: A name ends in .fen or .pgn.
 Cannot save "": Not a valid name.
 Cannot load none.fen: No such file.
 Cannot load bad.fen: The file has no valid FEN.
 Saved long.fen
 Saved long.pgn
+Loaded long.pgn: 108 plies
+Saved long2.pgn
+Loaded odd.pgn: 9 plies
+r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 3 5
+r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5
+Loaded illegal.pgn: 4 plies, stopped at Qh5: not a legal move
+8/R7/4k3/8/8/8/8/4K3 w - - 4 3
+Cannot load bad.fen.pgn: No such file.
 exit 0
