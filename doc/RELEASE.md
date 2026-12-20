@@ -160,7 +160,7 @@ niceemu from it.
     gh release download V1.4 --dir build/release/V1.4
     (cd build/release/V1.4 && sha256sum -c SHA256SUMS && tar xzf nice_chess-V1.4.tar.gz)
     printf 'go depth 3\nquit\n' | build/release/V1.4/nice_chess-V1.4/linux-x86_64/nice_chess
-    printf 'go depth 3\nquit\n' | deps/niceemu-V3.3-x86_64-linux/niceemu --step-time \
+    printf 'go depth 3\nquit\n' | deps/niceemu-V4.0-x86_64-linux/niceemu --step-time \
         build/release/V1.4/nice_chess-V1.4/niceemu/nice_chess-text-niceemu-V1.4.bin
 
 A tag is never moved, and a release is not deleted. A fix is the next

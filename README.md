@@ -225,9 +225,9 @@ Each board keeps both clocks itself.
 ## In niceemu
 
 The front ends for niceemu run in the niceemu of nice_cpu's
-[V3.3 release](https://github.com/MJoergen/nice_cpu/releases/tag/V3.3):
-`niceemu-V3.3-x86_64-linux.tar.gz` runs the text front end, and the
-window build, `niceemu-window-V3.3-x86_64-linux.tar.gz`, runs both.
+[V4.0 release](https://github.com/MJoergen/nice_cpu/releases/tag/V4.0):
+`niceemu-V4.0-x86_64-linux.tar.gz` runs the text front end, and the
+window build, `niceemu-window-V4.0-x86_64-linux.tar.gz`, runs both.
 From the archive:
 
     niceemu --step-time niceemu/nice_chess-text-niceemu-TAG.bin
@@ -269,7 +269,7 @@ From a checkout, `make deps all` fetches nice_cpu and niceemu into
 [CONTRIBUTING.md](https://github.com/MJoergen/nice_chess/blob/main/CONTRIBUTING.md)
 lists what that needs, and the tests:
 
-    deps/niceemu-V3.3-x86_64-linux/niceemu --step-time build/nice/chess_text.bin
+    deps/niceemu-V4.0-x86_64-linux/niceemu --step-time build/nice/chess_text.bin
 
 `build/mega65/chess_screen.bin` is `nice_chess-TAG.bin` of a release,
 and `build/mega65/chess_text.bin` `nice_chess-text-TAG.bin`; both load
