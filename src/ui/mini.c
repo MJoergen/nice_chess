@@ -1,7 +1,7 @@
 /***************************************************************
  * mini.c: the minimal front end, on the console. It reads a line,
  * runs it as a command of miniuci.c, and writes the reply. It is the
- * build for the Nexys4DDR, whose monitor gives a program 24K words.
+ * build for the Nexys4DDR, whose monitor gives a program 56K words.
  *
  * A line ends at LF or CR, as a terminal on the board's line sends
  * CR, and a file LF; an LF right after a CR is the same end.

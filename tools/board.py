@@ -4,8 +4,8 @@
 Usage: board.py [--nicemon DIR] LINK [-i INPUT] [-s | --color] [--dump FILE] PROG.bin
 
 Loads PROG.bin, built with nicebuild.py --monitor, into the board
-through the debug link of NiceMonMEGA65 V3.3, types the run command of
-its tools/lib/load.py, SYS 0x8000 to BASIC, which runs the program, and
+through the debug link of NiceMonMEGA65 V4.0, types the run command of
+its tools/lib/load.py, SYS 0x40000 to BASIC, which runs the program, and
 is then the program's console: INPUT (a file, or stdin) goes to the
 program, paced to its input buffer, and what it prints comes to stdout.
 The run ends when the monitor prints Returned, as the program has
@@ -22,7 +22,7 @@ ROM to FILE as niceemu -d 0xFFFF0000:2560 -d 0xFFFFFF86:1 -d
 LINK is how to reach the board, as NiceMonMEGA65's tools take it:
 --eth HOST for its Ethernet port, or --port DEVICE for its debug UART.
 --nicemon DIR (or $NICEMON, or ../NiceMonMEGA65) is a checkout of
-NiceMonMEGA65, V3.3 or later, with its submodule nice_cpu: its
+NiceMonMEGA65, V4.0 or later, with its submodule nice_cpu: its
 tools/lib/ has the link, over nice_cpu's debugger/, in Python with no
 packages.
 
@@ -47,7 +47,7 @@ FONT_RANGES = [(0xFFFFFF86, 1), (0xFFFE0000, 8192), (0xFFFE2000, 8192)]
 
 def tools_dir(nicemon: str | None) -> str:
     """NiceMonMEGA65's tools/, whose package lib/ has the debug link,
-    boardlink.py, and the loader, load.py (NiceMonMEGA65 V3.3). They
+    boardlink.py, and the loader, load.py (NiceMonMEGA65 V4.0). They
     import nicelink.py and nicebin.py from debugger/ of the checkout's
     submodule nice_cpu, which a clone without its submodules lacks."""
     d = nicemon or os.environ.get("NICEMON") or os.path.join(
@@ -55,7 +55,7 @@ def tools_dir(nicemon: str | None) -> str:
     tools = os.path.join(d, "tools")
     if not all(os.path.exists(os.path.join(tools, "lib", m + ".py")) for m in ("boardlink", "load")):
         sys.exit(f"board.py: {tools}/lib/boardlink.py not found; --nicemon DIR or NICEMON=DIR "
-                 "names a checkout of NiceMonMEGA65, V3.3 or later")
+                 "names a checkout of NiceMonMEGA65, V4.0 or later")
     debugger = os.path.join(d, "nice_cpu", "debugger")
     if not all(os.path.exists(os.path.join(debugger, m + ".py")) for m in ("nicelink", "nicebin")):
         sys.exit(f"board.py: {debugger}/nicelink.py not found; the checkout of NiceMonMEGA65 "

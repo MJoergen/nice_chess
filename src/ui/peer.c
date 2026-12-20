@@ -4,10 +4,9 @@
  * the partner of the host's tests. It refuses DRAW? and UNDO?, and
  * ignores the clocks, as a player of the kind mini.
  *
- * The Nexys4DDR's build, and the host's, keep a history of 400 plies
- * (MAX_HISTORY, in the Makefile), so a game goes to 336 plies, 168
- * moves, where the front ends go to 448. Past them the other board's
- * move is taken as illegal, and its own ends the game as "* too long".
+ * A game goes to 448 plies, as in the front ends. Past them the other
+ * board's move is taken as illegal, and its own ends the game as
+ * "* too long".
  *
  * It answers any board's NEW, and plays. It prints its name once its
  * network is open, each move of the game as "move M", both sides',

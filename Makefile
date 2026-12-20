@@ -47,18 +47,21 @@ MCHESS2_SRC = main.cc CBoard.cc CMove.cc ai.cc CMoveList.cc CPerft.cc \
 	CBoard.h CHashEntry.h CHashTable.h CMove.h CMoveList.h CPerft.h \
 	CPerftSuite.h CSearchSuite.h CSquare.h CTime.h ai.h crc32.h trace.h
 
-# The MEGA65 gives a program under the monitor the words 0x8000 to
-# 0x1DFFF, 88K, for its image, its linear memory, and the NICE stack,
+# The MEGA65 gives a program under the monitor the words 0x40000 to
+# 0x5DFFF, 120K, for its image, its linear memory, and the NICE stack,
 # which the monitor's routines share and use at most 36 words of, and
-# BASIC's SYS 2 more; BASIC's variables are above, from 0x1E000. LOAD
-# writes no word in the stack's first 1K words, so the image ends below
-# 0x1DC00 (NiceMonMEGA65 V3.3, monitor/README.md).
-BUDGET = 90074
-IMAGE_BUDGET = 89088
-# The Nexys4DDR gives 0x8000 to 0xDFFF, 24K words, less the same 38,
-# and the image ends below 0xDC00.
-NEXYS_BUDGET = 24538
-NEXYS_IMAGE_BUDGET = 23552
+# BASIC's SYS 2 more; the monitor's and BASIC's variables are above,
+# from 0x5E000. LOAD writes no word in the stack's first 1K words, from
+# 0x5DC00, nor in the TLS area of the client below them, from 0x5C800,
+# so the image ends below 0x5C800 (NiceMonMEGA65 V4.0.1,
+# monitor/README.md). The program uses no TLS, so its memory and its
+# stack may take the TLS area.
+BUDGET = 122842
+IMAGE_BUDGET = 116736
+# The Nexys4DDR gives 0x40000 to 0x4DFFF, 56K words, less the same 38,
+# and the image ends below 0x4DC00.
+NEXYS_BUDGET = 57306
+NEXYS_IMAGE_BUDGET = 56320
 
 # The engine, and the table of its opening book, which tools/mkbook.c
 # makes from src/engine/book.txt with the engine's own keys.
@@ -87,10 +90,10 @@ VERSIONC = build/gen/version.c
 # 2026-11-11).
 NICEFLAGS = -O 2 -D NDEBUG --no-bounds-checks --trust-alignment --byte-windows \
             --stack 8192 --memory 196608 --symbols --keep
-# The MEGA65: the same, built for the monitor, which loads it at 0x8000.
+# The MEGA65: the same, built for the monitor, which loads it at 0x40000.
 MONFLAGS = $(NICEFLAGS) --monitor
-# The minimal build (src/ui/mini.c), for the Nexys4DDR's 24K words
-# (#28): optimized for size, a transposition table of 256 entries
+# The minimal build (src/ui/mini.c), for the Nexys4DDR's 56K words
+# (#28), which were 24K when it was made: optimized for size, a transposition table of 256 entries
 # (TT_BITS), and one page of memory, of which it reserves only up to
 # the end of its static data (--memory-bytes auto). The wasm stack stays
 # 8 KB, as the opening book keeps about 3 KB of moves on it.
@@ -103,11 +106,8 @@ PEER = src/ui/peer.c src/ui/remote.c
 # of 4 KB, which leaves its 1024 words to the NICE stack. A search
 # keeps 25 words on the NICE stack for each ply, and 16 bytes on the
 # wasm stack, to 63 plies; the book's 3 KB is the most on the wasm
-# stack (LOG.md, 2026-11-21). Its history has 400 plies, where 512, so
-# that its image ends below the 0xDC00 that LOAD writes up to: a game
-# goes to 336 plies, 168 moves, and a move past them is illegal.
-PEERHISTORY = -D MAX_HISTORY=400
-NEXYSPEERFLAGS = $(subst --stack 8192,--stack 4096,$(MINIFLAGS)) $(PEERHISTORY)
+# stack (LOG.md, 2026-11-21).
+NEXYSPEERFLAGS = $(subst --stack 8192,--stack 4096,$(MINIFLAGS))
 # The network on the boards: the monitor's UDP entries, through the stubs
 # of src/platform/net.nasm, for the builds of remote play under the monitor.
 PEERNET = -D NICE_NET --asm src/platform/net.nasm
@@ -181,9 +181,9 @@ help:
 	@echo "  make clean         remove build/"
 	@echo "  make distclean     remove build/ and deps/"
 	@echo ""
-	@echo "On the MEGA65, under the monitor of NiceMonMEGA65 V3.3 or later, with ETH=IP"
+	@echo "On the MEGA65, under the monitor of NiceMonMEGA65 V4.0 or later, with ETH=IP"
 	@echo "(the board's Ethernet port) or PORT=/dev/ttyUSBn (its debug UART), and the"
-	@echo "tools of a checkout of NiceMonMEGA65, V3.3 or later, with its submodule"
+	@echo "tools of a checkout of NiceMonMEGA65, V4.0 or later, with its submodule"
 	@echo "nice_cpu (NICEMON=DIR, ../NiceMonMEGA65 by default):"
 	@echo ""
 	@echo "  make board-text    load and run the text front end, then talk to it over the line"
@@ -247,7 +247,7 @@ build/nexys/chess_mini.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platfo
 	@mkdir -p $(@D)
 	$(NICEBUILD) $(MINIFLAGS) --monitor -o $@ $(ENGINE) $(VERSIONC) $(MINI) src/platform/nice.c
 
-# nice_cpu's stand-in for a monitor at 0, which runs a program at 0x8000
+# nice_cpu's stand-in for a monitor at 0, which runs a program at 0x40000
 # as the monitor does, so that the MEGA65 builds run in niceemu too,
 # joined after it (a .bin file is address and word pairs).
 build/nice/monstub.bin: $(NICE_CPU)/runtime/test/monitor.nasm $(TOOLCHAIN)
@@ -256,7 +256,7 @@ build/nice/monstub.bin: $(NICE_CPU)/runtime/test/monitor.nasm $(TOOLCHAIN)
 
 # Remote play's player whose engine plays (src/ui/peer.c), with the
 # network (PEERNET): for the Nexys4DDR, in
-# its 24K words, as the minimal build, and for the MEGA65.
+# its 56K words, as the minimal build, and for the MEGA65.
 build/nexys/chess_peer.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/nice.c src/platform/net.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
 	$(NICEBUILD) $(NEXYSPEERFLAGS) --monitor $(PEERNET) -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/nice.c
@@ -330,7 +330,7 @@ build/host/chess_mini: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platform/ho
 # the remote tests run twice, over the loopback.
 build/host/chess_peer: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
-	$(CC) $(HOSTFLAGS) -DTT_BITS=8 $(PEERHISTORY) -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/host.c
+	$(CC) $(HOSTFLAGS) -DTT_BITS=8 -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/host.c
 
 build/host/chess_fast: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
@@ -489,7 +489,7 @@ size: build/mega65/chess_text.bin build/mega65/chess_screen.bin build/test/mon_c
 	  --stacks-of build/nexys/chess_mini.bin --budget $(NEXYS_BUDGET) --image-budget $(NEXYS_IMAGE_BUDGET) --check build/nexys/chess_peer.bin
 
 # The board. NiceMonMEGA65's nicemon.py load --monitor loads a program
-# under the monitor and types SYS 0x8000, which runs it; what it prints
+# under the monitor and types SYS 0x40000, which runs it; what it prints
 # then comes on the line, such as nc IP 4510 or picocom -b 230400
 # DEVICE (NiceMonMEGA65's tools/README.md).
 board-text: build/mega65/chess_text.bin

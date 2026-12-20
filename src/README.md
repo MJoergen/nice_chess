@@ -42,7 +42,7 @@
   for stop, and for ponderhit after `go ponder`. A search with no limit
   also ends when another line comes, such as quit, and at the end of
   the input.
-- `ui/mini.c`: the minimal front end, for the Nexys4DDR's 24K words.
+- `ui/mini.c`: the minimal front end, for the Nexys4DDR's 56K words.
   It reads a line of the console, and writes the reply of
   `ui/miniuci.c`, which runs a subset of UCI, a line in and a reply
   out, with no I/O and no printf. A front end on the network can take
@@ -58,9 +58,7 @@
   the game is over, it lets go of the other board, so that any board
   can have the next game. It is
   built for the host, for the Nexys4DDR (`build/nexys/chess_peer.bin`),
-  and for the MEGA65 (`build/mega65/chess_peer.bin`). The first two
-  keep a history of 400 plies, for the Nexys4DDR's 24K words, so their
-  game goes to 336 plies, where 448.
+  and for the MEGA65 (`build/mega65/chess_peer.bin`).
   On the host, `tools/remote_test.py` plays two of them against each
   other over the loopback, and `tools/peer_boards.py` two boards
   against one, in turn.
@@ -80,7 +78,7 @@
   not to the screen.
 
 Both front ends are built twice for NICE: for niceemu, at address 0,
-and for the MEGA65 under NiceMonMEGA65's monitor, at `0x8000`
+and for the MEGA65 under NiceMonMEGA65's monitor, at `0x40000`
 (`nicebuild.py --monitor`), where the text front end's output goes to
 the screen and the line both, through the monitor. The minimal front
 end is built for niceemu, and for the Nexys4DDR under the monitor.

@@ -11,9 +11,9 @@ game as it is played.
 
 ## What it needs
 
-- The MEGA65 under the monitor of NiceMonMEGA65 V3.3 or later, reached
+- The MEGA65 under the monitor of NiceMonMEGA65 V4.0 or later, reached
   over its Ethernet port or its debug UART, and a checkout of
-  NiceMonMEGA65, V3.3 or later, with its submodule nice_cpu
+  NiceMonMEGA65, V4.0 or later, with its submodule nice_cpu
   (`NICEMON`, `../NiceMonMEGA65` by default). See
   [README.md](README.md#the-board-from-a-host).
 - nice_chess built: `make deps`, then `make all`. The bot plays

@@ -39,8 +39,8 @@ banner of the text front end, and its UCI `id name`.
 ## On the MEGA65
 
 `nice_chess-TAG.bin` runs on the MEGA65 under the monitor of
-[NiceMonMEGA65](https://github.com/MJoergen/NiceMonMEGA65): V3.3 or
-later, from the release V1.3 on. [RELEASE_NOTES.md](RELEASE_NOTES.md)
+[NiceMonMEGA65](https://github.com/MJoergen/NiceMonMEGA65): V4.0 or
+later, from the release V1.5 on. [RELEASE_NOTES.md](RELEASE_NOTES.md)
 names the monitor of each release before. BASIC's `LOAD` loads it from
 a FAT32 SD card, so the board needs no host.
 
@@ -49,17 +49,16 @@ On a PC, make the folder `NICE` in the root of the card and copy
 the MEGA65 and type at BASIC's `READY.`, with the release's tag, such
 as:
 
-    LOAD "nice_chess-V1.4.bin"
-    SYS 0x8000
+    LOAD "nice_chess-V1.5.bin"
+    SYS 0x40000
 
-`RUN "nice_chess-V1.4.bin"` does both. From NiceMonMEGA65 V3.3.1 on,
-BASIC's `CD` sets the folder where the names start: after one, type a
-`/` before the name, as in `RUN "/nice_chess-V1.4.bin"`, or `CD "/"`
+`RUN "nice_chess-V1.5.bin"` does both. BASIC's `CD` sets the folder where the names start: after one, type a
+`/` before the name, as in `RUN "/nice_chess-V1.5.bin"`, or `CD "/"`
 first.
 
 ## On the Nexys4DDR
 
-Under NiceMonMEGA65's monitor the Nexys4DDR gives a program 24K words,
+Under NiceMonMEGA65's monitor the Nexys4DDR gives a program 56K words,
 too few for the front ends. `nice_chess-nexys-TAG.bin` is a minimal
 build for it: the same engine, optimized for size, with a
 transposition table of 256 entries and the opening book. It has no
@@ -179,9 +178,7 @@ port 4511, each board one side. Both of the MEGA65's front ends play
 remote games; on the Nexys4DDR, `build/nexys/chess_peer.bin` is a
 player whose engine plays, and which answers any board that asks for
 a game. It is not in a release's archive: `make all` builds it from a
-checkout (Building, below). A game with it goes to 336 plies, 168
-moves: it takes a move past them as illegal, which ends the game with
-an error. Each board needs an IP address first, from DHCP or
+checkout (Building, below). Each board needs an IP address first, from DHCP or
 `IP "A.B.C.D"`. The protocol is in `src/ui/remote.h`.
 
 In the text front end:
@@ -274,7 +271,7 @@ lists what that needs, and the tests:
 `build/mega65/chess_screen.bin` is `nice_chess-TAG.bin` of a release,
 and `build/mega65/chess_text.bin` `nice_chess-text-TAG.bin`; both load
 from the SD card under any name that ends in `.bin`. The monitor gives
-a program 88K words of RAM. `build/nexys/chess_mini.bin` is
+a program 120K words of RAM. `build/nexys/chess_mini.bin` is
 `nice_chess-nexys-TAG.bin`, and `build/nice/chess_mini.bin` and
 `build/host/chess_mini` are the same build for niceemu and the host.
 `build/nexys/chess_peer.bin` and `build/mega65/chess_peer.bin` are the
@@ -285,7 +282,7 @@ release has them.
 
 From a host, the builds are loaded over the board's Ethernet port or
 its debug UART with NiceMonMEGA65's tools, from a checkout of it,
-V3.3 or later, with its submodule nice_cpu (`git clone
+V4.0 or later, with its submodule nice_cpu (`git clone
 --recurse-submodules`, or `git submodule update --init` in it), at
 `NICEMON=DIR`, `../NiceMonMEGA65` by default, with `ETH=IP` or
 `PORT=/dev/ttyUSBn`:

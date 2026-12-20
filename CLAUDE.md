@@ -2,7 +2,7 @@
 
 nice_chess is a chess engine in C for the NICE CPU (nice_cpu), ported
 from mchess2. It runs in niceemu, on the MEGA65 and, as a minimal
-build, on the Nexys4DDR, both under the monitor of NiceMonMEGA65 V3.3
+build, on the Nexys4DDR, both under the monitor of NiceMonMEGA65 V4.0
 or later, and on the host. See README.md.
 
 ## Layout
@@ -69,14 +69,14 @@ or later, and on the host. See README.md.
     make deps           # nice_cpu, niceemu, and the test suites into deps/
     make all            # build everything
     make test           # host, niceemu, and tools tests; run after every change
-    make size           # the MEGA65 builds against 88K words, the Nexys4DDR's against 24K
+    make size           # the MEGA65 builds against 120K words, the Nexys4DDR's against 56K
     make perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini   # slower; in CI too
     make dist           # the archive of a release in build/dist/ (VERSION=V1.0)
     make release-check ETH=IP   # board-test and board-match, the stamp for release.py tag
 
 The board targets (`board-*`, `release-check`) need `ETH=IP` or
-`PORT=DEVICE`, a board under NiceMonMEGA65 V3.3 or later, and a
-checkout of NiceMonMEGA65, V3.3 or later, with its submodule nice_cpu
+`PORT=DEVICE`, a board under NiceMonMEGA65 V4.0 or later, and a
+checkout of NiceMonMEGA65, V4.0 or later, with its submodule nice_cpu
 (`NICEMON=DIR`). `board-remote` needs `ETH=IP` and `ETH2=IP2`. They
 are not in CI; run them only when the user asks, or when a change is
 for the board.

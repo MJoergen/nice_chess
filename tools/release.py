@@ -149,9 +149,12 @@ def cmd_preflight(_: argparse.Namespace) -> int:
     ok &= say((ROOT / "deps" / f"nice_cpu-{tag}").is_dir(), f"deps/nice_cpu-{tag} is there (make deps)")
     nicemon = nicemon_dir()
     tools = nicemon / "tools"
-    # nicemon.py, and lib/'s loader and debug link, which tools/board.py imports
-    ok &= say(all((tools / f).is_file() for f in ("nicemon.py", "lib/load.py", "lib/boardlink.py")),
-              f"NiceMonMEGA65 V3.3 or later is at {nicemon} (NICEMON), for the board")
+    # nicemon.py, and lib/'s loader and debug link, which tools/board.py
+    # imports; the loader of V4.0 on runs a program at 0x40000
+    load = tools / "lib" / "load.py"
+    ok &= say(all((tools / f).is_file() for f in ("nicemon.py", "lib/load.py", "lib/boardlink.py"))
+              and "PROGRAM = 0x40000" in load.read_text(),
+              f"NiceMonMEGA65 V4.0 or later is at {nicemon} (NICEMON), for the board")
     # They import these from the checkout's submodule nice_cpu
     ok &= say(all((nicemon / "nice_cpu" / "debugger" / f).is_file() for f in ("nicelink.py", "nicebin.py")),
               f"its submodule nice_cpu is there (git submodule update --init, in {nicemon})")
