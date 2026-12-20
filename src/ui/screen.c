@@ -28,6 +28,7 @@
  *   O               the opening book on or off (on at first)
  *   P               pondering on or off (on at first)
  *   Z               set up a position (below)
+ *   W               the panel of the files (below)
  *   L               remote play: look for boards, and play the first
  *                   that answers; again, the next one, or leave
  *   Q               quit, and clear the screen
@@ -51,6 +52,20 @@
  * is not used. The clock stops while a position is set up. Z is off in
  * remote play. The position is written to the console, as
  * "position FEN".
+ *
+ * W opens the panel of the files: the .fen files of the platform's
+ * folder (files.h), NICE/CHESS on the card, in place of the game's
+ * rows. Without that folder, or files, W says so and does not open.
+ *   Up, Down        choose a file
+ *   Enter           load it: a new game from it, as from a setup; not
+ *                   in remote play
+ *   a-z 0-9 - _     type a name; Enter then saves the position as
+ *                   NAME.fen, and replaces a file of that name only
+ *                   after a second Enter
+ *   Del             erase a letter of the name
+ *   Esc             erase the name, or close the panel
+ * The clock stops while the panel is open. The console gets "saved
+ * NAME", "loaded NAME", and the panel's messages, as "files TEXT".
  *
  * Remote play (remote.h): with another board chosen by L, N asks it
  * for a game, with this board playing the side the player has, and
@@ -127,6 +142,7 @@
 #include <nice.h>
 #include "../engine/engine.h"
 #include "../platform/platform.h"
+#include "files.h"
 #include "pieces.h"
 #include "remote.h"
 #include "version.h"
@@ -162,9 +178,10 @@ enum
     ROW_TITLE = 0, ROW_PLAYERS = 1,           // Players: white, then black
     ROW_STATUS = 3, ROW_LEVEL = 4, ROW_PONDER = 5,
     ROW_INFO = 6, ROW_PV = 7,                 // PV: two rows
-    ROW_MOVES = 10, MOVE_ROWS = 9,            // Two columns of 9 moves
-    ROW_NET = 19,                             // Remote play
-    ROW_INPUT = 20, ROW_MSG = 21, ROW_HELP = 22 // Help: three rows
+    ROW_MOVES = 10, MOVE_ROWS = 8,            // Two columns of 8 moves
+    ROW_NET = 18,                             // Remote play
+    ROW_INPUT = 19, ROW_MSG = 20, ROW_HELP = 21, // Help: four rows
+    ROW_FILES = 5, FILE_ROWS = 13             // The panel of the files: its list
 };
 
 /***************************************************************
@@ -204,7 +221,14 @@ static int    ed_piece[64];        // The position being set up
 static int    ed_side;             // Its side to move
 static int    ed_color = 1;        // The color of the pieces that K Q R B N P put
 static int    set_up;              // The game started from a position set up
-static char   msg_buf[24];
+static int    filing;              // W: the panel of the files is open
+#define MAX_FILES 32
+static char   f_names[MAX_FILES][FILES_NAME_MAX]; // The .fen files, sorted
+static int    f_n, f_sel, f_top;   // Their number, the one chosen, the first shown
+static char   f_typed[FILES_NAME_MAX - 4]; // The name being typed, without .fen
+static int    f_n_typed;
+static int    f_replace;           // Enter again replaces the file of the name
+static char   msg_buf[48];
 
 // The levels: the time of a move, as a share of platform_move_time,
 // and the noise in the evaluation, in centipawns (LOG.md, 2026-11-11).
@@ -783,12 +807,58 @@ static void clear_below(void)
         clear_to_end(0, row);
 }
 
+// The four rows of the keys.
+static void draw_help(const char *a, const char *b, const char *c, const char *d)
+{
+    draw_line(ROW_HELP,     COLOR(PANEL, DIM), a);
+    draw_line(ROW_HELP + 1, COLOR(PANEL, DIM), b);
+    draw_line(ROW_HELP + 2, COLOR(PANEL, DIM), c);
+    draw_line(ROW_HELP + 3, COLOR(PANEL, DIM), d);
+}
+
+// The panel of the files (W), in place of the rows from the status on:
+// the .fen files of the folder, the one chosen bright after a >, and
+// the name being typed.
+static void draw_files(void)
+{
+    char buf[56];
+    fmt_str(fmt_str(buf, "Files of "), platform_folder());
+    draw_line(ROW_STATUS, COLOR(PANEL, BRIGHT), buf);
+    draw_line(ROW_FILES - 1, COLOR(PANEL, DIM), f_n ? "" : "No .fen files yet.");
+    for (int row = 0; row < FILE_ROWS; ++row)
+    {
+        int i = f_top + row;
+        if (i >= f_n)
+        {
+            draw_line(ROW_FILES + row, COLOR(PANEL, TEXT), "");
+            continue;
+        }
+        int chosen = i == f_sel && !f_n_typed;
+        fmt_str(fmt_str(buf, chosen ? "> " : "  "), f_names[i]);
+        draw_line(ROW_FILES + row, COLOR(PANEL, chosen ? BRIGHT : TEXT), buf);
+    }
+    draw_line(ROW_NET, COLOR(PANEL, TEXT), "");
+    f_typed[f_n_typed] = '\0';
+    int col = put_str(PX, ROW_INPUT, COLOR(PANEL, DIM), "Save as: ");
+    int end = put_str(col, ROW_INPUT, COLOR(PANEL, BRIGHT), f_typed);
+    clear_to_end(put_str(end, ROW_INPUT, COLOR(PANEL, DIM), f_n_typed ? ".fen" : ""), ROW_INPUT);
+    set_cursor(1, end, ROW_INPUT);
+    draw_line(ROW_MSG, COLOR(PANEL, WARN), message);
+    draw_help("Up/Down choose  Enter load  Esc close", "Or type a name, and Enter: save the",
+              "position as NAME.fen. Del erases.", "");
+}
+
 static void draw_all(void)
 {
     draw_board();
     int col = put_str(PX, ROW_TITLE, COLOR(PANEL, BRIGHT), "nice_chess ");
     clear_to_end(put_str(col, ROW_TITLE, COLOR(PANEL, BRIGHT), nice_chess_version), ROW_TITLE);
     draw_players();
+    if (filing)
+    {
+        draw_files();
+        return;
+    }
     draw_status();
     draw_level();
     draw_ponder();
@@ -797,15 +867,11 @@ static void draw_all(void)
     draw_net();
     draw_input();
     if (editing)
-    {
-        draw_line(ROW_HELP,     COLOR(PANEL, DIM), "K Q R B N P put  C color  Del empty");
-        draw_line(ROW_HELP + 1, COLOR(PANEL, DIM), "X clear  O opening  S side to move");
-        draw_line(ROW_HELP + 2, COLOR(PANEL, DIM), "Enter play  Esc cancel");
-        return;
-    }
-    draw_line(ROW_HELP,     COLOR(PANEL, DIM), "Arrows+Enter or e2e4  Z edit  Q quit");
-    draw_line(ROW_HELP + 1, COLOR(PANEL, DIM), "U undo  S switch  R rotate  N new");
-    draw_line(ROW_HELP + 2, COLOR(PANEL, DIM), "+/- level  T time  O book  P ponder");
+        draw_help("K Q R B N P put  C color  Del empty", "X clear  O opening  S side to move",
+                  "Enter play  Esc cancel", "");
+    else
+        draw_help("Arrows+Enter or e2e4: move  Q quit", "U undo  S switch  R rotate  N new",
+                  "+/- level  T time  O book  P ponder", "Z set up a position  W files");
 }
 
 /***************************************************************
@@ -980,6 +1046,7 @@ static void play(move_t m)
 static void reset_game(void)
 {
     editing = 0;
+    filing = 0;
     n_played = 0;
     for (int i = 0; i < 2; ++i)
         clock_secs[i] = clock_rest[i] = clock_bonus[i] = 0;
@@ -1798,6 +1865,21 @@ static const char *edit_problem(void)
     return 0;
 }
 
+// A new game from the engine's position, which Z set up or W loaded:
+// the player has the side to move, and the book is not used.
+static void play_set_up(void)
+{
+    char fen[ENGINE_FEN_MAX];
+    set_up = 1;
+    human = engine_side_to_move();
+    flipped = human < 0;
+    reset_game();
+    engine_get_fen(fen);
+    console_print("position ");
+    console_print(fen);
+    console_putc('\n');
+}
+
 // Plays a new game from the position set up, if it is legal.
 static void finish_edit(void)
 {
@@ -1811,14 +1893,7 @@ static void finish_edit(void)
         message = problem;
         return;
     }
-    set_up = 1;
-    human = ed_side;
-    flipped = human < 0;
-    reset_game();
-    engine_get_fen(fen);
-    console_print("position ");
-    console_print(fen);
-    console_putc('\n');
+    play_set_up();
 }
 
 // A key while a position is set up; k is in lower case.
@@ -1865,6 +1940,179 @@ static void edit_key(int k)
     }
 }
 
+/***************************************************************
+ * The panel of the files (W): load a position, or save it
+ ***************************************************************/
+static int name_before(const char *a, const char *b)
+{
+    while (*a && *a == *b)
+        ++a, ++b;
+    return (unsigned char) *a < (unsigned char) *b;
+}
+
+static void copy_name(char *to, const char *from)
+{
+    while ((*to++ = *from++) != '\0')
+        ;
+}
+
+// A message of the panel, which is written to the console too, as
+// "files TEXT", for the tests under the monitor, where Q leaves no
+// screen to compare.
+static void file_message(const char *text)
+{
+    console_print("files ");
+    console_print(text);
+    console_putc('\n');
+    message = text;
+}
+
+static void file_error(int err)
+{
+    file_message(files_error(err));
+}
+
+// Opens the panel, with the .fen files of the folder, if it is there.
+static void open_files(void)
+{
+    int h = platform_dir_open();
+    if (h < 0)
+    {
+        file_error(h);
+        return;
+    }
+    char name[64];
+    int r;
+    f_n = 0;
+    while ((r = platform_dir_next(h, name, sizeof name)) == 1)
+    {
+        int len = 0;
+        while (name[len])
+            ++len;
+        if (f_n == MAX_FILES || len >= FILES_NAME_MAX || !files_is_fen(name))
+            continue;
+        int i = f_n++;
+        for (; i > 0 && name_before(name, f_names[i - 1]); --i)
+            copy_name(f_names[i], f_names[i - 1]);
+        copy_name(f_names[i], name);
+    }
+    platform_file_close(h);
+    if (r < 0)
+    {
+        file_error(r);
+        return;
+    }
+    filing = 1;
+    f_sel = f_top = f_n_typed = f_replace = 0;
+    n_typed = 0;
+    expected = 0;
+    clear_selection();
+}
+
+// Writes "WHAT NAME" to the console, and "What NAME." to the message.
+static void file_done(const char *what, const char *What, const char *name)
+{
+    console_print(what);
+    console_putc(' ');
+    console_print(name);
+    console_putc('\n');
+    fmt_str(fmt_str(fmt_str(msg_buf, What), name), ".");
+    message = msg_buf;
+}
+
+static void save_file(void)
+{
+    char name[FILES_NAME_MAX];
+    f_typed[f_n_typed] = '\0';
+    int r = files_name(f_typed, name);
+    if (r)
+    {
+        file_error(r);
+        return;
+    }
+    for (int i = 0; i < f_n && !f_replace; ++i)
+        if (same(f_names[i], name))
+        {
+            f_replace = 1;
+            file_message("It is there: Enter again replaces it.");
+            return;
+        }
+    r = files_save_fen(name);
+    if (r)
+    {
+        file_error(r);
+        return;
+    }
+    filing = 0;
+    file_done("saved", "Saved ", name);
+}
+
+static void load_file(void)
+{
+    if (r_game || r_asked)
+    {
+        message = "Not in remote play.";
+        return;
+    }
+    int r = files_load_fen(f_names[f_sel]);
+    if (r)
+    {
+        file_error(r);
+        return;
+    }
+    char name[FILES_NAME_MAX];
+    copy_name(name, f_names[f_sel]);
+    play_set_up();
+    file_done("loaded", "Loaded ", name);
+}
+
+// A key while the panel is open; k is in lower case.
+static void files_key(int k)
+{
+    if (k != K_ENTER && k != ' ')
+        f_replace = 0;
+    switch (k)
+    {
+        case K_UP:
+            if (f_sel > 0)
+                --f_sel;
+            break;
+        case K_DOWN:
+            if (f_sel + 1 < f_n)
+                ++f_sel;
+            break;
+        case K_ESC:
+            if (f_n_typed)
+                f_n_typed = 0;
+            else
+                filing = 0;
+            break;
+        case K_BS:
+            if (f_n_typed)
+                --f_n_typed;
+            break;
+        case K_ENTER: case ' ':
+            if (f_n_typed)
+                save_file();
+            else if (f_n)
+                load_file();
+            else
+                message = "Type a name, to save the position.";
+            break;
+        default:
+            if (((k >= 'a' && k <= 'z') || (k >= '0' && k <= '9') || k == '-' || k == '_')
+                    && f_n_typed + 1 < (int) sizeof f_typed)
+                f_typed[f_n_typed++] = (char) k;
+            else
+                message = "A name has a-z, 0-9, - and _.";
+            break;
+    }
+    if (f_sel < f_top)
+        f_top = f_sel;
+    if (f_sel >= f_top + FILE_ROWS)
+        f_top = f_sel - FILE_ROWS + 1;
+}
+
 // Handles a key. Returns 0 to quit.
 static int handle_key(int k)
 {
@@ -1874,6 +2122,8 @@ static int handle_key(int k)
 
     if (editing)
         edit_key(k);
+    else if (filing)
+        files_key(k);
     else if (k >= K_UP && k <= K_LEFT)
         move_cursor(k);
     else if (k == K_ESC)
@@ -1903,7 +2153,7 @@ static int handle_key(int k)
     else if (n_typed)
         message = "Type a move such as e2e4.";
     else if (pondering && (k == 'q' || k == 'u' || k == 'n' || k == 's' || k == 't'
-                           || k == 'l' || k == 'x' || k == 'z' || (k == 'm' && r_game)))
+                           || k == 'l' || k == 'x' || k == 'z' || k == 'w' || (k == 'm' && r_game)))
         ponder_stop = 1; // After the search, from ahead
     else switch (k)
     {
@@ -1971,6 +2221,7 @@ static int handle_key(int k)
         case 'o': book = !book; break;
         case 'p': ponder_on = !ponder_on; break;
         case 'z': start_edit(); break;
+        case 'w': open_files(); break;
         default: break;
     }
     return 1;
@@ -1991,12 +2242,12 @@ int main(void)
     {
         clock_switch();
         draw_all();
-        if (!editing && game_result() == ENGINE_PLAYING && engine_plays(view.side))
+        if (!editing && !filing && game_result() == ENGINE_PLAYING && engine_plays(view.side))
         {
             think();
             continue;
         }
-        if (!editing && expected && ponder_on && game_result() == ENGINE_PLAYING)
+        if (!editing && !filing && expected && ponder_on && game_result() == ENGINE_PLAYING)
         {
             ponder();
             continue;

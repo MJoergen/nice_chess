@@ -195,7 +195,16 @@ int platform_file_open(const char *name, int mode)
     if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
         return -22;
     file[h] = fopen(path, modes[mode]);
-    return file[h] ? h : file_error();
+    if (file[h])
+        return h;
+    r = file_error();
+    if (r == PLATFORM_E_NOFILE)
+    {
+        file_path(path, sizeof path, "");
+        if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode))
+            return PLATFORM_E_NOFOLDER;
+    }
+    return r;
 }
 
 int platform_file_read(int handle, char *buf, int n)
@@ -242,7 +251,16 @@ int platform_dir_open(void)
         return h;
     file_path(path, sizeof path, "");
     dir[h] = opendir(path);
-    return dir[h] ? h : file_error();
+    if (dir[h])
+        return h;
+    int r = file_error();
+    return r == PLATFORM_E_NOFILE ? PLATFORM_E_NOFOLDER : r;
+}
+
+const char *platform_folder(void)
+{
+    const char *d = getenv("NICE_CHESS_DIR");
+    return d && *d ? d : ".";
 }
 
 int platform_dir_next(int handle, char *name, int size)

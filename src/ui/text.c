@@ -5,6 +5,12 @@
  *   new             a new game
  *   fen FEN         set up a position
  *   show            the board, and the position as FEN
+ *   save NAME       write the position as FEN to the file NAME, with
+ *                   .fen added when NAME has no extension
+ *   load NAME       set up the position of the file NAME, the same
+ *                   way; not in a remote game. The files are in the
+ *                   folder of the platform (platform.h): NICE/CHESS of
+ *                   the card on the MEGA65.
  *   moves           the legal moves
  *   move M, or M    make a move in coordinate notation, such as e2e4,
  *                   or in SAN, such as Nf3 or O-O
@@ -67,6 +73,7 @@
 #include <string.h>
 #include "../engine/engine.h"
 #include "../platform/platform.h"
+#include "files.h"
 #include "remote.h"
 #include "version.h"
 
@@ -300,6 +307,28 @@ static int looks_like_move(const char *s)
     if (s[0] && strchr("NBRQK", s[0]))
         return s[1] && strchr("abcdefgh12345678x", s[1]);
     return s[0] >= 'a' && s[0] <= 'h' && s[1] && strchr("12345678x", s[1]);
+}
+
+static int r_playing;      // A game of remote play is on (below)
+
+// save NAME or load NAME: the position as FEN, in a file (files.h).
+static void do_file(const char *cmd, const char *arg)
+{
+    char name[FILES_NAME_MAX];
+    int save = !strcmp(cmd, "save");
+    int r = files_name(arg, name);
+    if (r == 0 && !save && r_playing)
+    {
+        printf("Not in a remote game\n");
+        return;
+    }
+    if (r == 0)
+        r = save ? files_save_fen(name) : files_load_fen(name);
+    if (r)
+        printf("Cannot %s %s: %s\n", cmd, *arg && r != PLATFORM_E_NAME && r != FILES_E_KIND ? name
+                                          : *arg ? arg : "\"\"", files_error(r));
+    else
+        printf("%s %s\n", save ? "Saved" : "Loaded", name);
 }
 
 static void print_book(void)
@@ -1088,6 +1117,8 @@ int main(void)
         }
         else if (!strcmp(cmd, "show"))
             print_board();
+        else if (!strcmp(cmd, "save") || !strcmp(cmd, "load"))
+            do_file(cmd, arg);
         else if (!strcmp(cmd, "moves"))
             print_moves();
         else if (!strcmp(cmd, "move"))
@@ -1112,7 +1143,8 @@ int main(void)
                 print_book();
         }
         else if (!strcmp(cmd, "help"))
-            printf("Commands: new, fen FEN, show, moves, move M (or just M; e2e4 or Nf3), undo,\n"
+            printf("Commands: new, fen FEN, show, save NAME, load NAME, moves,\n"
+                   "move M (or just M; e2e4 or Nf3), undo,\n"
                    "go [depth N | nodes N | movetime MS | ...], perft N, divide N,\n"
                    "book [on | off], remote [IP | auto [LIMITS] | auto off | off],\n"
                    "uci, help, quit\n"

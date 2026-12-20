@@ -1,0 +1,16 @@
+file write a.fen: open -101, write -101, close -101
+file read a.fen: open -101
+file write a.fen: open -101, write -101, close -101
+file read a.fen: open -101
+file append my games.pgn: open -101, write -101, close -101
+file append my games.pgn: open -101, write -101, close -101
+file read my games.pgn: open -101
+file write big.txt: open -101, write -101, close -101
+file read big.txt: -24 bytes, not the same, close -24
+file folder: 0 files
+file read none.fen: open -101
+file open x/y: -20
+file open "": -20
+file three open: 0 0 -101
+file close of none: 1
+exit 0

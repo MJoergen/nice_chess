@@ -1,0 +1,12 @@
+save one
+e2e4
+save two.fen
+load one
+show
+load two
+show
+save x.pgn
+save
+load none
+load bad
+quit

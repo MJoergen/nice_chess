@@ -33,6 +33,8 @@ or later, and on the host. See README.md.
   `tests/remote_talk.input`, or of `tests/remote_gone.input`, where one
   is killed (`make remote-gone`). `board_remote.py` plays two boards against
   each other in remote play (`make board-remote ETH=IP ETH2=IP2`).
+  `card.sh` (shell) makes a card image for niceemu, with or without
+  `NICE/CHESS` (`make file-test`).
   `release.py` scripts the release (`test_release.py` tests it, in
   `make test`).
   `analyze.py` has Stockfish score the games of a PGN, and reports

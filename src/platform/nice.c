@@ -234,7 +234,19 @@ int platform_file_open(const char *name, int mode)
     if (mode == 2)
         return -25; // The folder is platform_dir_open's
     unsigned a = *name ? fs_name(name) : 0;
-    return a ? nc_fs_open(a, mode) : PLATFORM_E_NAME;
+    if (!a)
+        return PLATFORM_E_NAME;
+    int r = nc_fs_open(a, mode);
+    if (r == PLATFORM_E_NOFILE)
+    {
+        // The file, or the folder of its path: the folder is opened.
+        int d = nc_fs_open(fs_name(0), 2);
+        if (d == PLATFORM_E_NOFILE)
+            return PLATFORM_E_NOFOLDER;
+        if (d >= 0)
+            nc_fs_close(d);
+    }
+    return r;
 }
 
 int platform_file_read(int handle, char *buf, int n)
@@ -284,7 +296,10 @@ int platform_file_close(int handle)
 
 int platform_dir_open(void)
 {
-    return fs_there() ? nc_fs_open(fs_name(0), 2) : PLATFORM_E_NOFILES;
+    if (!fs_there())
+        return PLATFORM_E_NOFILES;
+    int r = nc_fs_open(fs_name(0), 2);
+    return r == PLATFORM_E_NOFILE ? PLATFORM_E_NOFOLDER : r;
 }
 
 int platform_dir_next(int handle, char *name, int size)
@@ -308,7 +323,14 @@ int platform_dir_next(int handle, char *name, int size)
     }
 }
 
-#else
+#endif
+
+const char *platform_folder(void)
+{
+    return "NICE/CHESS";
+}
+
+#ifndef NICE_FS
 
 int platform_file_open(const char *name, int mode)
 {

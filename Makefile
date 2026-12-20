@@ -234,21 +234,21 @@ all: build/nice/chess_text.bin build/nice/chess_screen.bin build/host/chess_text
      build/nice/chess_mini.bin build/nexys/chess_mini.bin build/host/chess_mini build/host/chess_peer \
      build/nexys/chess_peer.bin build/mega65/chess_peer.bin
 
-build/nice/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
+build/nice/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/platform/nice.c
+	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c
 
-build/nice/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
+build/nice/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/platform/nice.c
+	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c
 
-build/mega65/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
+build/mega65/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/platform/nice.c
+	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c
 
-build/mega65/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
+build/mega65/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/platform/nice.c
+	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c
 
 build/nice/chess_mini.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
@@ -333,9 +333,9 @@ $(BOOKDATA): build/host/mkbook src/engine/book.txt
 	build/host/mkbook < src/engine/book.txt > $@.tmp
 	mv $@.tmp $@
 
-build/host/chess_text: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/platform/host.c $(VERSIONC)
+build/host/chess_text: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
-	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/platform/host.c
+	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c
 
 build/host/chess_mini: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
@@ -347,9 +347,9 @@ build/host/chess_peer: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/ho
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -DTT_BITS=8 -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/host.c
 
-build/host/chess_fast: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/platform/host.c $(VERSIONC)
+build/host/chess_fast: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
-	$(CC) $(FASTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/platform/host.c
+	$(CC) $(FASTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c
 
 build/host/perftsuite: $(ENGINE) $(HEADERS) tests/perftsuite.c
 	@mkdir -p $(@D)
@@ -369,11 +369,14 @@ build/host/matesuite: $(ENGINE) $(HEADERS) tests/matesuite.c
 
 test: host-test nice-test tools-test file-test
 
-# The files of the platform (tests/filetest.c): on the host, in a fresh
-# directory; on the MEGA65's build under nice_cpu's stand-in, which has
-# no file entries, so that there are no files; and under the monitor's own ROM in
-# niceemu, on a fresh FAT32 card with the folder NICE/CHESS, if there is a
-# ROM (NICEROM) and mkfs.fat and mtools; else the second is skipped.
+# The files (#35): tests/filetest.c, of platform.h, and the save and load
+# of the front ends. On the host, in a fresh directory, or none; the
+# MEGA65's builds under nice_cpu's stand-in, which has no file entries,
+# so that there are no files; and under the monitor's own ROM in niceemu
+# (runtest.sh's kind rom), on a fresh FAT32 card (tools/card.sh) with the
+# folder NICE/CHESS, or without it, if there is a ROM (NICEROM) and
+# mkfs.fat and mtools; else those are skipped. tests/bad.fen is in the
+# folder for the loads that fail.
 build/host/filetest: tests/filetest.c src/platform/host.c src/platform/platform.h
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -o $@ tests/filetest.c src/platform/host.c
@@ -382,20 +385,38 @@ build/mega65/filetest.bin: tests/filetest.c src/platform/nice.c src/platform/pla
 	@mkdir -p $(@D)
 	$(NICEBUILD) $(MONFLAGS) $(FILES) -o $@ tests/filetest.c src/platform/nice.c
 
-file-test: build/host/filetest build/mega65/filetest.bin build/test/mon_filetest.bin | $(NICEEMU)
+# The inputs under the ROM: BASIC's SYS, the input, the end of the
+# program (quit, or the windowed front end's Q), and BASIC's halt.
+build/test/text_files_rom.input: tests/text_files.input
+	@mkdir -p $(@D)
+	{ printf 'sys 0x40000\r'; tr '\n' '\r' < $<; printf 'halt\r'; } > $@
+build/test/screen_%_rom.input: tests/screen_%.keys
+	@mkdir -p $(@D)
+	{ printf 'sys 0x40000\r'; cat $<; printf 'qhalt\r'; } > $@
+
+FILES_ROM = build/test/text_files_rom.input build/test/screen_files_rom.input build/test/screen_nofolder_rom.input
+ROMRUN = NICEROM=$(NICEROM) SDCARD=build/test/card.img tools/runtest.sh
+
+file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin build/test/mon_filetest.bin \
+           build/mega65/chess_text.bin build/mega65/chess_screen.bin build/test/mon_chess_screen.bin $(FILES_ROM) | $(NICEEMU)
 	@rm -rf build/test/files && mkdir -p build/test/files
 	@NICE_CHESS_DIR=build/test/files tools/runtest.sh host_files files /dev/null host build/host/filetest
+	@NICE_CHESS_DIR=build/test/nofolder tools/runtest.sh host_files_nofolder files_nofolder /dev/null host build/host/filetest
+	@rm -rf build/test/files && mkdir -p build/test/files && cp tests/bad.fen build/test/files/
+	@NICE_CHESS_DIR=build/test/files tools/runtest.sh host_text_files text_files tests/text_files.input host build/host/chess_text
 	@tools/runtest.sh mega65_files_none files_none /dev/null nice build/test/mon_filetest.bin
-	@missing=; for t in mkfs.fat mmd mdir mtype; do command -v $$t > /dev/null || missing="$$missing $$t"; done; \
+	@tools/runtest.sh mega65_screen_nofiles screen_nofiles tests/screen_nofolder.keys screen build/test/mon_chess_screen.bin
+	@missing=; for t in mkfs.fat mmd mcopy mdir mtype; do command -v $$t > /dev/null || missing="$$missing $$t"; done; \
 	if [ ! -f "$(NICEROM)" ]; then \
-	    echo "SKIP mega65_files: no ROM at $(NICEROM) (make build/rom_test.bin in NiceMonMEGA65, or NICEROM=FILE)"; \
+	    echo "SKIP the files under the monitor's ROM: no ROM at $(NICEROM) (make build/rom_test.bin in NiceMonMEGA65, or NICEROM=FILE)"; \
 	elif [ -n "$$missing" ]; then \
-	    echo "SKIP mega65_files: no$$missing (dosfstools and mtools)"; \
+	    echo "SKIP the files under the monitor's ROM: no$$missing (dosfstools and mtools)"; \
 	else \
-	    rm -f build/test/files.img && mkfs.fat -C -F 32 build/test/files.img 65536 > /dev/null \
-	    && mmd -i build/test/files.img ::NICE ::NICE/CHESS \
-	    && NICEROM=$(NICEROM) SDCARD=build/test/files.img \
-	       tools/runtest.sh mega65_files files_rom tests/files_rom.input rom build/mega65/filetest.bin; \
+	    tools/card.sh build/test/card.img && $(ROMRUN) mega65_files files_rom tests/files_rom.input rom build/mega65/filetest.bin || exit 1; \
+	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_files_nofolder files_nofolder tests/files_rom.input rom build/mega65/filetest.bin || exit 1; \
+	    tools/card.sh build/test/card.img tests/bad.fen && $(ROMRUN) mega65_text_files text_files_rom build/test/text_files_rom.input rom build/mega65/chess_text.bin || exit 1; \
+	    tools/card.sh build/test/card.img && $(ROMRUN) mega65_screen_files screen_files build/test/screen_files_rom.input rom build/mega65/chess_screen.bin || exit 1; \
+	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_screen_nofolder screen_nofolder build/test/screen_nofolder_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	fi
 
 # The tests of the tools: tools/test_*.py.

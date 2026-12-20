@@ -104,14 +104,20 @@ enum
 enum
 {
     PLATFORM_E_NAME     = -20,  // Not a valid name
-    PLATFORM_E_NOFILE   = -21,  // No such file, or on the card no NICE/CHESS
+    PLATFORM_E_NOFILE   = -21,  // No such file
     PLATFORM_E_FULL     = -30,  // The card or the disk is full
-    PLATFORM_E_NOFILES  = -100  // No files on this machine
+    PLATFORM_E_NOFILES  = -100, // No files on this machine
+    PLATFORM_E_NOFOLDER = -101  // No folder: NICE/CHESS, or NICE_CHESS_DIR
 };
+
+// The folder, for the messages: "NICE/CHESS" on the card, or the
+// directory on a PC.
+const char *platform_folder(void);
 
 // Opens a file of the folder: to read, to write, made or truncated, or
 // to append at its end, made when it is not there. Returns a handle, 0
-// or 1, or an error.
+// or 1, or an error: PLATFORM_E_NOFOLDER, not PLATFORM_E_NOFILE, when
+// the folder is not there.
 int platform_file_open(const char *name, int mode);
 
 // Reads up to n bytes. Returns the number read, 0 at the end, or an
@@ -127,7 +133,7 @@ int platform_file_write(int handle, const char *buf, int n);
 int platform_file_close(int handle);
 
 // Opens the folder, for platform_dir_next. Returns a handle, or an
-// error.
+// error, PLATFORM_E_NOFOLDER when it is not there.
 int platform_dir_open(void);
 
 // The name of the next file of the folder, in the folder's order, to

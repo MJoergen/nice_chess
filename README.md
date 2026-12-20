@@ -89,6 +89,7 @@ The other keys are on the screen:
 - O: the opening book on or off.
 - P: pondering on or off.
 - Z: set up a position (Setting up a position, below).
+- W: save the position, or load one (Positions in files, below).
 - L: play another board over the network (Remote play, below).
 - ESC: make the engine move now.
 - Q: clear the screen and return to BASIC.
@@ -189,6 +190,25 @@ game. U takes back moves to the position, not before it. N starts a
 new game from the opening position. The clock stops during the setup,
 and Z is off in remote play.
 
+### Positions in files
+
+W opens the panel of the files, in place of the game's: the positions
+saved in the folder `NICE/CHESS` of the SD card, which are files of
+FEN that end in `.fen`. The panel needs that folder: make it on the
+card with a PC, as the folders `NICE` and `CHESS` in it. Without it, W
+says so, and does not open.
+
+- The cursor keys up and down choose a file, and RETURN loads it. The
+  game from the position is a new game, as after a setup.
+- Typing a name, of the letters, the digits, `-`, and `_`, and RETURN
+  saves the position as that name and `.fen`. A file that is there is
+  replaced only after a second RETURN. INST/DEL erases a letter.
+- ESC erases the name, or closes the panel.
+
+The clock stops while the panel is open, and loading is off in remote
+play. A file of FEN made on a PC can be loaded too: the first line of
+the file that is not blank is its FEN.
+
 ## The text front end
 
 `nice_chess-text-TAG.bin` is the text front end. It loads from the SD
@@ -198,6 +218,10 @@ card the same way as `nice_chess-TAG.bin`, but its terminal is the debug UART, o
 Type `help` for the commands. A move is typed in coordinate notation,
 such as `e2e4` or `e7e8q`, or in SAN, such as `Nf3`, `exd5`, or `O-O`.
 The text front end writes moves in coordinate notation, as UCI does.
+
+`save NAME` writes the position to the file `NAME.fen` of
+`NICE/CHESS` on the card, and `load NAME` sets up the position of that
+file, as `fen` does. A name with an extension must end in `.fen`.
 `go` makes the engine move: 5 seconds on the board. `go depth 4` or `go nodes 20000` are quicker. `book on` makes
 `go` play from the opening book, where the position is in it, and
 `book` lists its moves.

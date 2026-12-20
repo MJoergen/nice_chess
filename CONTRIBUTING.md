@@ -76,11 +76,13 @@ run by hand, `tools/match.py`, `tools/screen_game.py`, and
 `-pgnout FILE`.
 
 `make file-test`, in `make test`, runs `tests/filetest.c`, which
-writes, reads, and lists files through `platform.h`: on the host, in
-`build/test/files/`; in niceemu under nice_cpu's stand-in for a
-monitor, which has no files; and under NiceMonMEGA65's own ROM in
-niceemu, on a fresh FAT32 card image with the folder `NICE/CHESS`,
-whose files mtools reads back afterwards. The last needs the ROM,
+writes, reads, and lists files through `platform.h`, and the save and
+load of both front ends: on the host, in `build/test/files/`, or a
+directory that is not there; in niceemu under nice_cpu's stand-in for
+a monitor, which has no files; and under NiceMonMEGA65's own ROM in
+niceemu, on a fresh FAT32 card image (`tools/card.sh`), with the
+folder `NICE/CHESS` or without it, whose files mtools reads back
+afterwards. The last needs the ROM,
 `build/rom_test.bin` of a checkout of NiceMonMEGA65 (`make
 build/rom_test.bin` there; `NICEROM=FILE` names another), and
 `mkfs.fat` and mtools (`dosfstools` and `mtools` on Debian and

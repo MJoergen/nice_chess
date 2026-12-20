@@ -1,0 +1,17 @@
+Saved one.fen
+Saved two.fen
+Loaded one.fen
+rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+Loaded two.fen
+rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1
+Cannot save x.pgn: A file of positions ends in .fen.
+Cannot save "": Not a valid name.
+Cannot load none.fen: No such file.
+Cannot load bad.fen: The file has no valid FEN.
+card bad.fen 18
+card> this is not a FEN
+card one.fen 57
+card> rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+card two.fen 60
+card> rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1
+exit 0
