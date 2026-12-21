@@ -215,6 +215,8 @@ static void copy_san(char *to, const char *from)
         ;
 }
 static int    n_played;
+static uint32_t first_number;      // The move number of the first position
+static int    first_black;         // Black moves first in it
 static int    human;               // The side the player has: 1 white, -1 black
 static int    flipped;             // Black at the bottom
 static int    cur_file, cur_rank;  // The cursor
@@ -743,11 +745,13 @@ static void draw_info(void)
 }
 
 // Two columns of moves: "12. Nf3    Nc6", each move in 7 columns and
-// a space. The last ones that fit.
+// a space, or 7 from move 100 on. The last ones that fit. A game that
+// starts with black to move has "..." for white's first move.
 static void draw_moves(void)
 {
     draw_line(ROW_MOVES - 1, COLOR(PANEL, DIM), "Moves");
-    int full = (n_played + 1) / 2;               // Full moves, the last maybe half
+    // Full moves, the first and the last maybe half
+    int full = n_played ? (n_played + first_black + 1) / 2 : 0;
     int first = full > 2 * MOVE_ROWS ? full - 2 * MOVE_ROWS : 0;
     for (int row = 0; row < MOVE_ROWS; ++row)
         clear_to_end(PX, ROW_MOVES + row);
@@ -757,12 +761,17 @@ static void draw_moves(void)
         int col = PX + (slot / MOVE_ROWS) * 19;
         int row = ROW_MOVES + slot % MOVE_ROWS;
         char buf[20];
-        char *p = fmt_uint(buf, (uint32_t) k + 1);
+        uint32_t number = first_number + (uint32_t) k;
+        char *p = fmt_uint(buf, number);
         p = fmt_str(p, ". ");
-        int c = col + (k + 1 < 10 ? 1 : 0);
+        int c = col + (number < 10 ? 1 : 0);
         c = put_str(c, row, COLOR(PANEL, DIM), buf);
-        for (int h = 0; h < 2 && 2 * k + h < n_played; ++h)
-            put_str(c + 8 * h, row, COLOR(PANEL, TEXT), played_san[2 * k + h]);
+        for (int h = 0; h < 2; ++h)
+        {
+            int i = 2 * k + h - first_black;
+            if (i < n_played)
+                put_str(c + (number < 100 ? 8 : 7) * h, row, COLOR(PANEL, TEXT), i < 0 ? "..." : played_san[i]);
+        }
     }
 }
 
@@ -1070,6 +1079,9 @@ static void reset_game(void)
     editing = 0;
     filing = 0;
     n_played = 0;
+    char fen[ENGINE_FEN_MAX];
+    engine_start_fen(fen);
+    first_number = files_first_move(fen, &first_black);
     for (int i = 0; i < 2; ++i)
         clock_secs[i] = clock_rest[i] = clock_bonus[i] = 0;
     flagged = 0;

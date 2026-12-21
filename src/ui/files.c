@@ -230,6 +230,24 @@ static void w_tag(writer_t *w, const char *tag, const char *value)
     w_text(w, "\"]\n");
 }
 
+uint32_t files_first_move(const char *fen, int *black)
+{
+    // The second and the sixth field of the FEN
+    int field = 0;
+    uint32_t number = 0;
+    *black = 0;
+    for (const char *f = fen; *f; ++f)
+    {
+        if (*f == ' ')
+            ++field;
+        else if (field == 1)
+            *black = *f == 'b';
+        else if (field == 5 && *f >= '0' && *f <= '9')
+            number = number * 10 + (uint32_t) (*f - '0');
+    }
+    return number ? number : 1;
+}
+
 int files_save_pgn(const char *name, const files_game_t *g, int append)
 {
     writer_t w;
@@ -265,23 +283,8 @@ int files_save_pgn(const char *name, const files_game_t *g, int append)
         w_tag(&w, "TimeControl", g->time_control);
     w_text(&w, "\n");
 
-    // The side to move and the move number of the first position: the
-    // second and the sixth field of its FEN.
-    const char *f = g->start_fen;
-    int field = 0;
-    int black = 0;
-    uint32_t number = 0;
-    for (; *f; ++f)
-    {
-        if (*f == ' ')
-            ++field;
-        else if (field == 1)
-            black = *f == 'b';
-        else if (field == 5 && *f >= '0' && *f <= '9')
-            number = number * 10 + (uint32_t) (*f - '0');
-    }
-    if (number == 0)
-        number = 1;
+    int black;
+    uint32_t number = files_first_move(g->start_fen, &black);
 
     char word[24];
     int numbered = 0;       // Whether black's move follows white's, and so needs no number

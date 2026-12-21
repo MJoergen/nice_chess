@@ -464,6 +464,7 @@ nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perf
 	@tools/runtest.sh nice_screen_ponder screen_ponder tests/screen_ponder.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_undo screen_undo tests/screen_undo.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_edit screen_edit tests/screen_edit.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_black screen_black tests/screen_black.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_edit_error screen_edit_error tests/screen_edit_error.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_text text tests/text.input nice build/nice/chess_text.bin
 	@tools/runtest.sh nice_search search tests/search.input nice build/nice/chess_text.bin

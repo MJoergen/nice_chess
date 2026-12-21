@@ -61,6 +61,9 @@ typedef struct
     int n;                        // The number of moves
 } files_game_t;
 
+// The move number of a FEN, and whether black is to move, to *black.
+uint32_t files_first_move(const char *fen, int *black);
+
 // Writes the game as PGN: the Seven Tag Roster, with Event "Casual
 // game", the date of platform_time, or ????.??.?? without one, and Round
 // "-"; then SetUp and FEN if the game did not start from the opening
