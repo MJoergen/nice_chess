@@ -231,9 +231,10 @@ static int    ed_side;             // Its side to move
 static int    ed_color = 1;        // The color of the pieces that K Q R B N P put
 static int    set_up;              // The game started from a position set up
 static int    filing;              // W: the panel of the files is open
-#define MAX_FILES 32
+#define MAX_FILES 128
 static char   f_names[MAX_FILES][FILES_NAME_MAX]; // The .fen and .pgn files, sorted
 static int    f_n, f_sel, f_top;   // Their number, the one chosen, the first shown
+static int    f_total;             // The number in the folder: more than f_n if the list is cut
 #define NAME_TYPED 16               // The longest name typed, without .fen
 static char   f_typed[NAME_TYPED + 1]; // The name being typed
 static int    f_game;              // Save the game as .pgn, not the position
@@ -834,15 +835,25 @@ static void draw_help(const char *a, const char *b, const char *c, const char *d
     draw_line(ROW_HELP + 3, COLOR(PANEL, DIM), d);
 }
 
+// "The first 128 of 140 files.", of a list that is cut.
+static void fmt_cut(char *buf)
+{
+    char *p = fmt_uint(fmt_str(buf, "The first "), (uint32_t) f_n);
+    fmt_str(fmt_uint(fmt_str(p, " of "), (uint32_t) f_total), " files.");
+}
+
 // The panel of the files (W), in place of the rows from the status on:
 // the .fen and .pgn files of the folder, the one chosen bright after a
-// >, and the name being typed.
+// >, and the name being typed. A line above the list says if it is cut.
 static void draw_files(void)
 {
     char buf[56];
     fmt_str(fmt_str(buf, "Files of "), platform_folder());
     draw_line(ROW_STATUS, COLOR(PANEL, BRIGHT), buf);
-    draw_line(ROW_FILES - 1, COLOR(PANEL, DIM), f_n ? "" : "No .fen or .pgn files yet.");
+    if (f_total > f_n)
+        fmt_cut(buf);
+    draw_line(ROW_FILES - 1, COLOR(PANEL, DIM), !f_n ? "No .fen or .pgn files yet."
+                                                : f_total > f_n ? buf : "");
     for (int row = 0; row < FILE_ROWS; ++row)
     {
         int i = f_top + row;
@@ -2025,7 +2036,8 @@ static void file_error(int err)
 }
 
 // Opens the panel, with the .fen and .pgn files of the folder, if it is
-// there.
+// there: the first MAX_FILES by name. The console is told if there are
+// more.
 static void open_files(void)
 {
     int h = platform_dir_open();
@@ -2036,15 +2048,18 @@ static void open_files(void)
     }
     char name[64];
     int r;
-    f_n = 0;
+    f_n = f_total = 0;
     while ((r = platform_dir_next(h, name, sizeof name)) == 1)
     {
         int len = 0;
         while (name[len])
             ++len;
-        if (f_n == MAX_FILES || len >= FILES_NAME_MAX || files_kind(name) == FILES_OTHER)
+        if (len >= FILES_NAME_MAX || files_kind(name) == FILES_OTHER)
             continue;
-        int i = f_n++;
+        ++f_total;
+        if (f_n == MAX_FILES && !name_before(name, f_names[f_n - 1]))
+            continue;
+        int i = f_n < MAX_FILES ? f_n++ : f_n - 1;   // Of a full list, the last goes
         for (; i > 0 && name_before(name, f_names[i - 1]); --i)
             copy_name(f_names[i], f_names[i - 1]);
         copy_name(f_names[i], name);
@@ -2054,6 +2069,14 @@ static void open_files(void)
     {
         file_error(r);
         return;
+    }
+    if (f_total > f_n)
+    {
+        char buf[48];
+        fmt_cut(buf);
+        console_print("files ");
+        console_print(buf);
+        console_putc('\n');
     }
     filing = 1;
     f_sel = f_top = f_n_typed = f_replace = 0;

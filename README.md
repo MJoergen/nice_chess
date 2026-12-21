@@ -199,7 +199,8 @@ in `.pgn`. Make the folder on the card with a PC, as the folders `NICE`
 and `CHESS` in it. Without it, W says so, and does not open.
 
 W opens the panel of the files, in place of the game's. It lists the
-positions and the games.
+positions and the games, by name: the first 128, and a line above the
+list says so if there are more.
 
 - The cursor keys up and down choose a file, and RETURN loads it. The
   game from a position is a new game, as after a setup. A game loads

@@ -379,7 +379,9 @@ test: host-test nice-test tools-test file-test
 # folder NICE/CHESS, or without it, if there is a ROM (NICEROM) and
 # mkfs.fat and mtools; else those are skipped. tests/bad.fen is in the
 # folder for the loads that fail, and tests/mate.fen for a game that
-# ends at once. tools/check_pgn.py checks the PGN files by python-chess,
+# ends at once; screen_many has 130 files, more than the panel lists.
+# tests/prose.pgn has no game, and tests/bare.pgn a game with no tags.
+# tools/check_pgn.py checks the PGN files by python-chess,
 # if it is there.
 build/host/filetest: tests/filetest.c src/platform/host.c src/platform/platform.h
 	@mkdir -p $(@D)
@@ -399,7 +401,7 @@ build/test/screen_%_rom.input: tests/screen_%.keys
 	{ printf 'sys 0x40000\r'; cat $<; printf 'qhalt\r'; } > $@
 
 FILES_ROM = build/test/text_files_rom.input build/test/screen_files_rom.input build/test/screen_nofolder_rom.input \
-            build/test/screen_pgn_rom.input
+            build/test/screen_pgn_rom.input build/test/screen_many_rom.input
 ROMRUN = NICEROM=$(NICEROM) SDCARD=build/test/card.img tools/runtest.sh
 
 file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin build/test/mon_filetest.bin \
@@ -425,6 +427,8 @@ file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin b
 	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_screen_nofolder screen_nofolder build/test/screen_nofolder_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	    tools/card.sh build/test/card.img tests/mate.fen tests/odd.pgn tests/illegal.pgn && $(ROMRUN) mega65_screen_pgn screen_pgn build/test/screen_pgn_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	    rm -rf build/test/pgn && mkdir -p build/test/pgn && mcopy -i build/test/card.img '::NICE/CHESS/*.pgn' build/test/pgn/ && tools/check_pgn.py build/test/pgn/g.pgn build/test/pgn/games.pgn || exit 1; \
+	    mkdir -p build/test/many && for i in $$(seq 101 230); do cp tests/mate.fen build/test/many/f$$i.fen || exit 1; done; \
+	    tools/card.sh build/test/card.img build/test/many/*[13579].fen build/test/many/*[02468].fen && $(ROMRUN) mega65_screen_many screen_many build/test/screen_many_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	fi
 
 # The tests of the tools: tools/test_*.py.
