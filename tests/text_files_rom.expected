@@ -80,7 +80,7 @@ card> Bg6 Qa4 41. Re3 Bd7 42. Rd3 Bb5 43. Rd2 Qa8 44. Rc2 Qa1 45. Rd2 Bc4 46. Bf
 card> 47. Rc2 Qf1+ 48. Kh2 Be2 49. f4 Bf3 50. g4 Bd1 51. Rc6 Be2 52. Kg3 Qf3+ 53. Kh4
 card> Qf2+ 54. Kh3 Bf1# 0-1
 card> 
-card odd.pgn 291
+card odd.pgn 296
 card> % A line for the software, skipped
 card> [Event "Odd \"one\""]
 card> [Site "?"]
@@ -91,7 +91,7 @@ card>
 card> ; a comment to the end of the line
 card> 1.e4 {a comment
 card> over two lines} e5 $1 2. Nf3!? (2. Bc4 Nc6 (2... Nf6) 3. Qh5) 2... Nc6
-card> 3.Bb5 a6 4. Ba4 Nf6 5. O-O 1-0
+card> 3.Bb5 a6$2 4. Ba4 !? Nf6 5. O-O 1-0
 card> 
 card> [Event "Second"]
 card> 

@@ -10,9 +10,9 @@
  *                   as PGN when NAME ends in .pgn
  *   load NAME       set up the position of the file NAME, with .fen
  *                   added the same way, or of a .pgn file, the first
- *                   game's, with its moves; not in a remote game. The files are in the
- *                   folder of the platform (platform.h): NICE/CHESS of
- *                   the card on the MEGA65.
+ *                   game's, with its moves; not in a remote game. The
+ *                   files are in the folder of the platform
+ *                   (platform.h): NICE/CHESS of the card on the MEGA65.
  *   moves           the legal moves
  *   move M, or M    make a move in coordinate notation, such as e2e4,
  *                   or in SAN, such as Nf3 or O-O
@@ -362,7 +362,7 @@ static void do_file(const char *cmd, const char *arg)
     else
     {
         // "Loaded g.pgn: 12 plies", and why it stopped early
-        printf("Loaded %s: %d plies", name, info.plies);
+        printf("Loaded %s: %d %s", name, info.plies, info.plies == 1 ? "ply" : "plies");
         if (info.stop == FILES_E_MOVE)
             printf(", stopped at %s: not a legal move", info.word);
         else if (info.stop)

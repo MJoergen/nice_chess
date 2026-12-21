@@ -82,8 +82,9 @@ typedef struct
 // Loads the first game of a PGN file: the position of its FEN tag, or
 // the opening position, and the moves of its main line, made one by one
 // (engine_make_move), so that the engine's history goes back to the
-// first position. Tags other than FEN, comments, lines that start with
-// ; or %, variations, NAGs, move numbers, and the marks !? are skipped.
+// first position. A byte order mark, tags other than FEN, comments, lines
+// that start with ; or %, variations, NAGs, move numbers, and the marks !?
+// are skipped.
 // The load stops at the result, or at a tag after the moves, or early, at
 // a move that is not legal, or when the history is full, and says so in
 // info. Returns 0 if the position was set, or an error, and then the

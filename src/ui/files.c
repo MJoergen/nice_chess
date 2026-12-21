@@ -428,6 +428,8 @@ int files_load_pgn(const char *name, files_pgn_t *info)
     int have_tags = 0, set = 0, depth = 0, line_start = 1;
     fen[0] = '\0';
     int c = r_get(&r);
+    if (c == 0xEF && r_get(&r) == 0xBB && r_get(&r) == 0xBF)
+        c = r_get(&r);          // A UTF-8 byte order mark, which some editors write
     while (c != -1)
     {
         if (line_start && c == '%')
@@ -478,7 +480,7 @@ int files_load_pgn(const char *name, files_pgn_t *info)
         char w[24];
         int n = 0;
         for (; c != -1 && !is_space(c) && c != '{' && c != '(' && c != ')' && c != ';'
-               && c != '[' && c != '}'; c = r_get(&r))
+               && c != '[' && c != '}' && (c != '$' || n == 0); c = r_get(&r))
             if (n + 1 < (int) sizeof w)
                 w[n++] = (char) c;
         w[n] = '\0';
@@ -487,8 +489,8 @@ int files_load_pgn(const char *name, files_pgn_t *info)
             c = r_get(&r);      // A stray }
             continue;
         }
-        if (w[0] == '$')
-            continue;           // A NAG
+        if (w[0] == '$' || w[0] == '!' || w[0] == '?')
+            continue;           // A NAG, which may follow a move with no space, or a mark of its own
         if (!set)
         {
             if (engine_set_fen(fen[0] ? fen : ENGINE_START_FEN, 0))
@@ -509,8 +511,8 @@ int files_load_pgn(const char *name, files_pgn_t *info)
         {
             info->stop = FILES_E_MOVE;
             int i = 0;
-            for (; m[i] && i + 1 < (int) sizeof info->word; ++i)
-                info->word[i] = m[i];
+            for (; m[i] && i + 1 < (int) sizeof info->word; ++i)    // Only text, for the messages
+                info->word[i] = (unsigned char) m[i] >= ' ' && (unsigned char) m[i] < 0x7F ? m[i] : '?';
             info->word[i] = '\0';
             break;
         }

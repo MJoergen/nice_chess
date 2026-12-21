@@ -9,8 +9,9 @@ first position (the FEN tag, if SetUp is 1), its Result tag must be
 that of its moves, and its lines must be at most 79 characters. Prints
 a line for each file, and exits 1 if one is wrong. With --same, the
 first game of A and the first of B must have the same first position
-and the same moves, as after nice_chess loaded A and saved it as B. Without python-chess,
-it prints SKIP and exits 0, as nice_chess's tests need no chess library.
+and the same moves, as after nice_chess loaded A and saved it as B.
+Without python-chess, it prints SKIP and exits 0, as nice_chess's tests
+need no chess library.
 """
 
 from __future__ import annotations

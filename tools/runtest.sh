@@ -14,7 +14,8 @@
 # starts it with "sys 0x40000" and ends with "halt", after a line that
 # ends the program. The files of the card's folder NICE/CHESS are added
 # to the output then, as mtools reads them: "card NAME SIZE", and each
-# line of the file as "card> LINE".
+# line of the file as "card> LINE". The size is of the file with the
+# version as VERSION, as below, so that it does not depend on it.
 # On the board the clock is real, so a timed search, its figures, and
 # the move it finds, differ from the emulator's: board-screen leaves
 # out of the comparison the rows that show the figures, and the moves,
@@ -35,6 +36,7 @@ dir=build/test
 mkdir -p $dir
 raw=$dir/$name.raw
 out=$dir/$name.out
+version="s/nice_chess ${VERSION:?the Makefile exports VERSION}/nice_chess VERSION/g"
 
 if [ "$kind" = board ] || [ "$kind" = board-screen ]; then
     color=
@@ -56,7 +58,7 @@ elif [ "$kind" = rom ]; then
         status="none (the program did not return to the monitor)"
     fi
     mdir -b -i "$SDCARD" ::NICE/CHESS 2>/dev/null | sort | while IFS= read -r f; do
-        echo "card ${f#::/NICE/CHESS/} $(mtype -i "$SDCARD" "$f" | wc -c)"
+        echo "card ${f#::/NICE/CHESS/} $(mtype -i "$SDCARD" "$f" | sed "$version" | wc -c)"
         mtype -i "$SDCARD" "$f" | awk '{ print "card> " $0 }'
     done >> $raw
 elif [ "$kind" = nice ] || [ "$kind" = screen ]; then
@@ -76,7 +78,6 @@ fi
 
 expected=tests/$check.expected
 clocks='/m\(White\|Black\)  /s/[0-9][0-9:]*:[0-9][0-9]/m:ss/'
-version="s/nice_chess ${VERSION:?the Makefile exports VERSION}/nice_chess VERSION/g"
 { sed 's/^\(> \)*//; s/ time [0-9][0-9]*//' $raw | grep -f tests/${check%%[0-9]*}.grep | sed "$clocks; $version"; echo "exit $status"; } > $out
 if [ "$kind" = board-screen ]; then
     # The engine's moves come from timed searches too, so they and what

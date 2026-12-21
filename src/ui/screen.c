@@ -53,9 +53,10 @@
  * remote play. The position is written to the console, as
  * "position FEN".
  *
- * W opens the panel of the files: the .fen and .pgn files of the platform's
- * folder (files.h), NICE/CHESS on the card, in place of the game's
- * rows. Without that folder, or files, W says so and does not open.
+ * W opens the panel of the files: the .fen and .pgn files of the
+ * platform's folder (files.h), NICE/CHESS on the card, in place of the
+ * game's rows. Without that folder, or files, W says so and does not
+ * open.
  *   Up, Down        choose a file
  *   Enter           load it: a new game from it, as from a setup, with
  *                   the moves of a game (files_load_pgn); not in
@@ -229,7 +230,7 @@ static int    ed_color = 1;        // The color of the pieces that K Q R B N P p
 static int    set_up;              // The game started from a position set up
 static int    filing;              // W: the panel of the files is open
 #define MAX_FILES 32
-static char   f_names[MAX_FILES][FILES_NAME_MAX]; // The .fen files, sorted
+static char   f_names[MAX_FILES][FILES_NAME_MAX]; // The .fen and .pgn files, sorted
 static int    f_n, f_sel, f_top;   // Their number, the one chosen, the first shown
 #define NAME_TYPED 16               // The longest name typed, without .fen
 static char   f_typed[NAME_TYPED + 1]; // The name being typed
@@ -825,8 +826,8 @@ static void draw_help(const char *a, const char *b, const char *c, const char *d
 }
 
 // The panel of the files (W), in place of the rows from the status on:
-// the .fen files of the folder, the one chosen bright after a >, and
-// the name being typed.
+// the .fen and .pgn files of the folder, the one chosen bright after a
+// >, and the name being typed.
 static void draw_files(void)
 {
     char buf[56];

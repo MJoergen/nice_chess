@@ -547,7 +547,8 @@ rate: build/host/chess_fast $(BOOK)
 PGNGAMES = build/test/pgn-games
 pgn-games: build/host/chess_text
 	@mkdir -p $(PGNGAMES)
-	@n=0; for f in games/*.pgn; do \
+	@$(PYTHON) -c 'import chess' 2> /dev/null || { echo "SKIP pgn-games: no python-chess"; exit 0; }; \
+	n=0; for f in games/*.pgn; do \
 	    [ -f "$$f" ] || continue; n=$$((n + 1)); \
 	    cp "$$f" $(PGNGAMES)/in.pgn; \
 	    printf 'load in.pgn\nsave out.pgn\nquit\n' | NICE_CHESS_DIR=$(PGNGAMES) build/host/chess_text \
