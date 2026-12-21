@@ -54,8 +54,10 @@ MCHESS2_SRC = main.cc CBoard.cc CMove.cc ai.cc CMoveList.cc CPerft.cc \
 # from 0x5E000. LOAD writes no word in the stack's first 1K words, from
 # 0x5DC00, nor in the TLS area of the client below them, from 0x5C800,
 # so the image ends below 0x5C800 (NiceMonMEGA65 V4.0.1,
-# monitor/README.md). The program uses no TLS, so its memory and its
-# stack may take the TLS area.
+# monitor/README.md). A lookup of the tablebase uses the TLS area, while
+# no search runs: the program's memory ends below it, as the image does,
+# as code comes after the memory, and only the stack of a search may
+# reach into it.
 BUDGET = 122842
 IMAGE_BUDGET = 116736
 # The Nexys4DDR gives 0x40000 to 0x4DFFF, 56K words, less the same 38,
@@ -116,6 +118,11 @@ PEERNET = -D NICE_NET --asm src/platform/net.nasm
 # The files on the MEGA65's card: the monitor's file entries, through the
 # stubs of src/platform/fs.nasm, for the front ends under the monitor.
 FILES = -D NICE_FS --asm src/platform/fs.nasm
+# HTTPS on the MEGA65, for the tablebase (src/ui/tablebase.c): the
+# monitor's DNS, TCP, and TLS entries, through the stubs of
+# src/platform/https.nasm. An older monitor than NiceMonMEGA65 V4.0.1
+# has none, and the front ends run without the tablebase.
+HTTPS = -D NICE_HTTPS --asm src/platform/https.nasm
 # The monitor's own ROM, for the tests of the files in niceemu (make
 # file-test): NiceMonMEGA65's build/rom_test.bin, which make
 # build/rom_test.bin in its checkout builds.
@@ -157,7 +164,7 @@ STAMP     := $(shell date +%Y%m%d-%H%M%S)
 PGN        = $(PGNDIR)/$@-$(STAMP).pgn
 export CUTECHESS ORDO STOCKFISH NODES LEVELS STRENGTHS ELOS OPPONENTS GAMES CONCURRENCY BOOK
 
-.PHONY: FORCE help all test pieces host-test nice-test tools-test file-test perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini match-mchess2 rate analyze pgn-games openings size profile deps clean distclean
+.PHONY: FORCE help all test pieces host-test nice-test tools-test file-test tablebase-test tablebase-live perft-deep remote-relay remote-gone screen-game screen-uci match-random match-mini match-mchess2 rate analyze pgn-games openings size profile deps clean distclean
 .PHONY: board-text board-screen board-test board-game board-match board-stockfish board-remote dist release-check
 help:
 	@echo "nice_chess: a chess engine for the NICE system"
@@ -170,6 +177,9 @@ help:
 	@echo "  make test          the tests, on the host and in niceemu, and of the tools (tools/test_*.py)"
 	@echo "  make file-test     (in make test) the files on the host, and on the MEGA65's build under the"
 	@echo "                     monitor's ROM in niceemu (NICEROM=FILE, NiceMonMEGA65's build/rom_test.bin)"
+	@echo "  make tablebase-test  (in make test) the lookup of the tablebase, on the host, and on the MEGA65's"
+	@echo "                     builds under the monitor's ROM in niceemu, as make file-test"
+	@echo "  make tablebase-live  two lookups at Lichess's tablebase itself, from niceemu under that ROM"
 	@echo "  make perft-deep    the perft suite to depth 5 on the host (a minute)"
 	@echo "  make remote-relay  remote play on the host, through a relay that drops and doubles datagrams (30 seconds)"
 	@echo "  make remote-gone   remote play on the host, with the other board switched off in a game (30 seconds)"
@@ -236,21 +246,21 @@ all: build/nice/chess_text.bin build/nice/chess_screen.bin build/host/chess_text
      build/nice/chess_mini.bin build/nexys/chess_mini.bin build/host/chess_mini build/host/chess_peer \
      build/nexys/chess_peer.bin build/mega65/chess_peer.bin
 
-build/nice/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
+build/nice/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c
+	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c
 
-build/nice/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
+build/nice/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c
+	$(NICEBUILD) $(NICEFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c
 
-build/mega65/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
+build/mega65/chess_text.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm src/platform/https.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/nice.c
+	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) $(HTTPS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c
 
-build/mega65/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm $(VERSIONC) $(TOOLCHAIN)
+build/mega65/chess_screen.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/screen.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c src/platform/net.nasm src/platform/fs.nasm src/platform/https.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/ui/files.c src/platform/nice.c
+	$(NICEBUILD) $(MONFLAGS) $(PEERNET) $(FILES) $(HTTPS) -o $@ $(ENGINE) $(VERSIONC) src/ui/screen.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/nice.c
 
 build/nice/chess_mini.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platform/nice.c $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
@@ -335,9 +345,9 @@ $(BOOKDATA): build/host/mkbook src/engine/book.txt
 	build/host/mkbook < src/engine/book.txt > $@.tmp
 	mv $@.tmp $@
 
-build/host/chess_text: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c $(VERSIONC)
+build/host/chess_text: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
-	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c
+	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/host.c
 
 build/host/chess_mini: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
@@ -349,9 +359,9 @@ build/host/chess_peer: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/ho
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -DTT_BITS=8 -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/host.c
 
-build/host/chess_fast: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c $(VERSIONC)
+build/host/chess_fast: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
-	$(CC) $(FASTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/platform/host.c
+	$(CC) $(FASTFLAGS) -o $@ $(ENGINE) $(VERSIONC) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/host.c
 
 build/host/perftsuite: $(ENGINE) $(HEADERS) tests/perftsuite.c
 	@mkdir -p $(@D)
@@ -369,7 +379,20 @@ build/host/matesuite: $(ENGINE) $(HEADERS) tests/matesuite.c
 	@mkdir -p $(@D)
 	$(CC) $(HOSTFLAGS) -o $@ $(ENGINE) tests/matesuite.c
 
-test: host-test nice-test tools-test file-test
+test: host-test nice-test tools-test file-test tablebase-test
+
+# The lookup of the tablebase (#36): on the host, against an HTTP server
+# of the test, and the MEGA65's builds under the monitor's own ROM in
+# niceemu, against a TLS server of the test, if there is a ROM (NICEROM);
+# else that is skipped. tablebase-live makes two lookups at Lichess,
+# through the ROM's TLS client, so it needs the Internet, and is not in
+# make test.
+tablebase-test: build/host/chess_text build/mega65/chess_text.bin build/mega65/chess_screen.bin | $(NICEEMU)
+	@$(PYTHON) tools/tablebase_test.py host build/host/chess_text
+	@NICEROM=$(NICEROM) $(PYTHON) tools/tablebase_test.py rom build/mega65/chess_text.bin build/mega65/chess_screen.bin
+
+tablebase-live: build/mega65/chess_text.bin build/mega65/chess_screen.bin | $(NICEEMU)
+	@NICEROM=$(NICEROM) $(PYTHON) tools/tablebase_test.py rom --live build/mega65/chess_text.bin build/mega65/chess_screen.bin
 
 # The files (#35): tests/filetest.c, of platform.h, and the save and load
 # of the front ends. On the host, in a fresh directory, or none; the

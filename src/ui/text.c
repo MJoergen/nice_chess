@@ -22,6 +22,7 @@
  *   divide N        perft N, for each legal move
  *   book            the moves of the opening book for the position
  *   book on|off     whether go plays a move of the book (off at first)
+ *   tablebase on|off  whether go asks Lichess's tablebase (off at first)
  *   remote [IP]     remote play: look for boards, or connect to one
  *   remote auto [LIMITS]  the engine plays this side of a remote game,
  *                   with the limits of go; remote auto off stops it
@@ -42,9 +43,18 @@
  * in it, chosen at random by the weights, and prints "info string book
  * move" before it.
  *
+ * With the tablebase on, at full strength, go asks Lichess's tablebase
+ * (tablebase.h) for the move of a position of up to 7 pieces, where the
+ * machine has HTTPS, and prints "info string tablebase win, DTZ 9"
+ * before it. When it has none, go prints "info string no tablebase: "
+ * and the reason, and searches. It does not ask under go infinite, nor
+ * with less than TABLEBASE_MIN_CLOCK on the clock or TABLEBASE_MIN_MOVE
+ * for the move.
+ *
  * After uci, the commands are those of the UCI protocol: uci,
  * isready, ucinewgame, position, go, setoption, and quit. The
- * options are OwnBook, the book, false at first; Strength, 1 to 5,
+ * options are OwnBook, the book, false at first; Tablebase, the
+ * tablebase, false at first; Strength, 1 to 5,
  * 5 at first (engine_set_strength): below 5, go gets a share of its
  * time and of its nodes, but all of its depth; and Noise, 0 to 1000,
  * 0 at first, the noise of the windowed front end's levels in
@@ -77,12 +87,14 @@
 #include "../platform/platform.h"
 #include "files.h"
 #include "remote.h"
+#include "tablebase.h"
 #include "version.h"
 
 static const char piece_chars[] = "kqrbnp.PNBRQK";
 
 static int uci_mode = 0;
 static int own_book = 0;
+static int use_tablebase = 0;
 static int strength = ENGINE_STRENGTH_MAX;
 static int noise;                  // At full strength (engine_set_noise)
 static uint32_t game_seed;         // Of the noise, new for each game
@@ -400,8 +412,8 @@ static void set_strength(void)
         engine_set_noise(noise, game_seed);
 }
 
-// UCI: setoption name OwnBook value true|false, name Strength value N,
-// or name Noise value N
+// UCI: setoption name OwnBook or Tablebase value true|false, or name
+// Strength or Noise value N
 static void do_setoption(char *args)
 {
     if (strcmp(next_word(&args), "name"))
@@ -412,6 +424,8 @@ static void do_setoption(char *args)
     char *value = next_word(&args);
     if (!strcmp(name, "OwnBook"))
         own_book = !strcmp(value, "true");
+    else if (!strcmp(name, "Tablebase"))
+        use_tablebase = !strcmp(value, "true");
     else if (!strcmp(name, "Strength"))
     {
         strength = atoi(value);
@@ -545,6 +559,18 @@ static uint32_t ms_to_us(unsigned long ms)
     return (uint32_t) ms * 1000u;
 }
 
+// The move of the tablebase, or 0: with the option on, at full strength,
+// for a position that it has.
+static move_t tablebase(void)
+{
+    if (!use_tablebase || strength < ENGINE_STRENGTH_MAX || noise || !tablebase_ready())
+        return 0;
+    move_t m = tablebase_move();
+    printf("info string %s%s\n", m ? "tablebase " : "no tablebase: ", tablebase_text());
+    fflush(stdout);
+    return m;
+}
+
 /***************************************************************
  * do_go
  * Reads the limits, searches, and returns the best move, or 0. With
@@ -616,7 +642,11 @@ static move_t do_go(char *args)
     move_t m = own_book ? engine_book_move() : 0;
     if (m)
         printf("info string book move\n");
-    else
+    // The tablebase, if there is time for it.
+    else if (!infinite && (movetime ? movetime >= TABLEBASE_MIN_MOVE
+                           : !timed || (engine_side_to_move() > 0 ? wtime : btime) >= TABLEBASE_MIN_CLOCK))
+        m = tablebase();
+    if (!m)
     {
         start_time = info_time = platform_micros();
         m = engine_search(&limits, print_info);
@@ -1113,6 +1143,7 @@ int main(void)
             uci_mode = 1;
             printf("id name nice_chess %s\nid author Michael Jorgensen\n"
                    "option name OwnBook type check default false\n"
+                   "option name Tablebase type check default false\n"
                    "option name Ponder type check default false\n"
                    "option name Strength type spin default 5 min 1 max 5\n"
                    "option name Noise type spin default 0 min 0 max 1000\nuciok\n", nice_chess_version);
@@ -1182,11 +1213,14 @@ int main(void)
             else
                 print_book();
         }
+        else if (!strcmp(cmd, "tablebase") && (!strcmp(arg, "on") || !strcmp(arg, "off")))
+            use_tablebase = !strcmp(arg, "on");
         else if (!strcmp(cmd, "help"))
             printf("Commands: new, fen FEN, show, save NAME, load NAME, moves,\n"
                    "move M (or just M; e2e4 or Nf3), undo,\n"
                    "go [depth N | nodes N | movetime MS | ...], perft N, divide N,\n"
-                   "book [on | off], remote [IP | auto [LIMITS] | auto off | off],\n"
+                   "book [on | off], tablebase on | off,\n"
+                   "remote [IP | auto [LIMITS] | auto off | off],\n"
                    "uci, help, quit\n"
                    "In a remote game: new [w | b], move M, go, undo, draw, no, resign\n");
         else if (looks_like_move(cmd))

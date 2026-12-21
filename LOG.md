@@ -2,6 +2,37 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-21: Lichess's tablebase, over HTTPS (#36)
+
+What issue #36 asked to check first, and what the lookup costs. No
+board was used: the MEGA65 R6 was not available.
+
+- The certificates: `tablebase.lichess.ovh` sends a chain of ECDSA,
+  Let's Encrypt's YE2, Root YE, and ISRG Root X2, which is one of the
+  roots of the ROM of V4.0.1, so no file in `NICE/ROOTS` is needed. The
+  server takes TLS 1.3 with ChaCha20-Poly1305 and X25519, the ROM's.
+- niceemu has no TLS of its own, but runs the ROM's client.
+  `make tablebase-live` relays its connections to Lichess: both front
+  ends got the move, and the ROM took the chain, under the ROM of the
+  tag V4.0.1 and that of the branch dev-V4.0.2. Under the ROM of V4.0,
+  which has no TLS, both front ends search as before.
+- The request is of HTTP/1.0: the reply has no chunks then. A reply is
+  some 220 bytes a move, and is read up to the first move.
+- `make size`: the windowed front end needs 96451 words of 122842,
+  where 94447 before, and the text front end 92355, where 90573. The
+  other builds do not have it.
+- The TLS area, `0x5C800` to `0x5DBFF`, is below the 1K words at the
+  top of the stack, and a deep search's stack may reach into it. The
+  client clears its state when it opens a connection, and no search
+  runs during a lookup. The test `mega65_tablebase_twice` has a search
+  between two lookups.
+- The lookup is only for full strength: the levels and the strengths
+  below 5 are rated with their noise, and a perfect endgame would not
+  fit them.
+- Not measured: the time of a lookup on the board, and in a game.
+  NiceMonMEGA65 has 1.2 to 2.6 s for the handshake with other ECDSA
+  hosts on the R6.
+
 ## 2026-12-20: Four pages of linear memory, for the moves in SAN
 
 The windowed front end keeps the moves of the game in SAN, 8 bytes

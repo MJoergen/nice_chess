@@ -72,6 +72,10 @@ there, such as the front end of the last game, ends. With
 `BOARD_DEBUG=1` the script also prints the keys it presses and the
 front end's moves.
 
+At level 5, or strength 5 under a time control, the windowed front end
+asks Lichess's tablebase for its moves in endgames of up to 7 pieces
+([README.md](README.md#the-tablebase)).
+
 ## Running it
 
 From lichess-bot:

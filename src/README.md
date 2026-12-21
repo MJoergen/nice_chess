@@ -39,6 +39,10 @@
   card, through the monitor's file entries and the stubs of `fs.nasm`.
   `tests/filetest.c` tests them (`make file-test`). A missing folder is
   an error of its own, `PLATFORM_E_NOFOLDER`.
+  And one request over HTTPS, for the tablebase: in `nice.c`, built
+  with `-D NICE_HTTPS`, by the monitor's TLS client, through the stubs
+  of `https.nasm`; in `host.c`, without TLS, to `NICE_CHESS_HTTP`, for
+  the tests alone.
   `platform_time` is the time of day, for the date of a PGN: C's
   `time()`, or on the host `SOURCE_DATE_EPOCH` when it is set.
   On NICE the time of a
@@ -50,6 +54,10 @@
   saved to a file of the platform's folder, and loaded from it, games
   written as PGN, and the first game of a PGN file loaded, and the
   texts of the errors of the files.
+- `ui/tablebase.c`: the move of a position of up to 7 pieces from
+  Lichess's tablebase, for both front ends: the request, the reply,
+  read as it comes, and the text of the result or of what went wrong.
+  `tools/tablebase_test.py` tests it (`make tablebase-test`).
 - `ui/version.h`: the version the front ends show, from
   `build/gen/version.c`, which the Makefile writes (`VERSION`).
 - `ui/text.c`: the text front end, on the console, and UCI, and

@@ -16,6 +16,8 @@ build without asserts statically, which needs glibc's static library:
     make all         # build/nice/ for niceemu, build/mega65/ for the MEGA65, build/nexys/ for the Nexys4DDR, build/host/ for the host
     make test        # the tests, on the host and in niceemu
     make file-test   # in make test: the files, on the host, and under the monitor's ROM in niceemu
+    make tablebase-test  # in make test: the lookup of the tablebase, on the host, and under the monitor's ROM in niceemu
+    make tablebase-live  # two lookups at Lichess's tablebase itself, from niceemu under that ROM (needs the Internet)
     make perft-deep  # the perft suite to depth 5 on the host (about a minute)
     make remote-relay  # remote play on the host, through a relay that drops datagrams (30 seconds)
     make remote-gone   # remote play on the host, with the other board switched off in a game (30 seconds)
@@ -92,6 +94,18 @@ build/rom_test.bin` there; `NICEROM=FILE` names another), and
 `mkfs.fat` and mtools (`dosfstools` and `mtools` on Debian and
 Ubuntu); without them it is skipped, with a line that says why. CI has
 no ROM, so it skips it.
+
+`make tablebase-test`, in `make test`, runs `tools/tablebase_test.py`,
+the lookup of Lichess's tablebase. On the host, the text front end
+asks an HTTP server of the test, which gives good answers and bad ones.
+Under NiceMonMEGA65's own ROM in niceemu, both front ends for the
+MEGA65 ask a TLS server of the test, through the ROM's DHCP, DNS, and
+TLS client, with the root of the test's certificates on the card. This
+part needs the ROM, `mkfs.fat`, and mtools, as `make file-test` does,
+of NiceMonMEGA65 V4.0.1 or later, and Python's `cryptography`; without
+them it is skipped, as in CI. `make tablebase-live`, not in `make
+test`, relays the connections to Lichess instead, so that the ROM
+checks Lichess's certificates by its own roots.
 
 `make test` also runs the tests of the tools, `tools/test_*.py`: of
 `release.py`, of `analyze.py`, and `test_levels.py`, which compares the

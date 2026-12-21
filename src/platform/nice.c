@@ -174,6 +174,120 @@ void platform_net_close(void)
 #endif
 
 /***************************************************************
+ * HTTPS: the DNS, TCP, and TLS entries of NiceMonMEGA65's monitor,
+ * through the stubs of https.nasm, in a build with -D NICE_HTTPS. The
+ * TLS client is in the monitor's table from version 1.12 on, that of
+ * V4.0.1. While it has a connection, it keeps its state in the TLS area,
+ * 0x5C800 to 0x5DBFF, 1K words below the top of the stack: the search's
+ * stack may reach into it, but no search runs then.
+ ***************************************************************/
+#ifdef NICE_HTTPS
+
+unsigned nc_version(void);
+int nc_dns_lookup(const char *name, unsigned *ip);
+int nc_tcp_open(unsigned *cb, unsigned ip, unsigned port, unsigned sizes);
+int nc_tcp_close(int h, int abort);
+int nc_tls_open(int h, const char *host);
+int nc_tls_send(int h, const void *buf, unsigned n);
+int nc_tls_recv(int h, void *buf, unsigned n);
+int nc_tls_close(int h);
+
+#define HTTPS_RX   4096            // The rings of the connection, in bytes
+#define HTTPS_TX   1024
+#define HTTPS_WAIT 5000000         // The longest silence, in microseconds
+#define E_TEOF     (-57)           // The end of the server's bytes
+
+// The connection's control block: the ROM's until the handle is free.
+static unsigned https_cb[32 + HTTPS_RX / 4 + HTTPS_TX / 4];
+
+int platform_https_there(void)
+{
+    // Entries 0, the reset, and 2, the version.
+    return nice_peek(0) == 0x0003D800 && nice_peek(4) == 0x0003D800
+        && nc_version() >= 0x0001000C;
+}
+
+// The request and the reply, on a handle that nc_tls_open took.
+static int https_talk(int h, const char *request, int n, int (*take)(const char *, int))
+{
+    static char buf[512];
+    uint32_t last = platform_micros();
+    while (1)
+    {
+        int r = 0;
+        if (n > 0)
+        {
+            r = nc_tls_send(h, request, (unsigned) n);
+            if (r > 0)
+            {
+                request += r;
+                n -= r;
+            }
+        }
+        else
+        {
+            r = nc_tls_recv(h, buf, sizeof buf);
+            if (r == E_TEOF || (r > 0 && take(buf, r)))
+                return 0;
+        }
+        if (r < 0)
+            return r;
+        if (r > 0)
+            last = platform_micros();
+        else if (platform_micros() - last > HTTPS_WAIT)
+            return PLATFORM_E_TIMEOUT;
+    }
+}
+
+int platform_https(const char *host, const char *request, int n,
+                   int (*take)(const char *buf, int n))
+{
+    // The address of the last host, kept while its connections open.
+    static const char *known;
+    static unsigned ip;
+
+    if (!platform_https_there())
+        return PLATFORM_E_NOHTTPS;
+    if (known != host)
+    {
+        known = 0;
+        int r = nc_dns_lookup(host, &ip);
+        if (r < 0)
+            return r;
+    }
+    known = 0;
+    int h = nc_tcp_open(https_cb, ip, 443, (unsigned) HTTPS_RX << 16 | HTTPS_TX);
+    if (h < 0)
+        return h;
+    int r = nc_tls_open(h, host);
+    if (r == 0)
+    {
+        known = host;
+        r = https_talk(h, request, n, take);
+        nc_tls_close(-1); // Frees the TLS connection alone
+    }
+    // An abort frees the handle, and its control block, at once.
+    nc_tcp_close(h, 1);
+    return r;
+}
+
+#else
+
+int platform_https_there(void)
+{
+    return 0;
+}
+
+int platform_https(const char *host, const char *request, int n,
+                   int (*take)(const char *buf, int n))
+{
+    (void) host, (void) request, (void) n, (void) take;
+    return PLATFORM_E_NOHTTPS;
+}
+
+#endif
+
+/***************************************************************
  * Files: the file entries of NiceMonMEGA65's monitor, through the
  * stubs of fs.nasm, in a build with -D NICE_FS, in the folder
  * NICE/CHESS. A name starts with a / there, which is NICE, as BASIC's

@@ -14,6 +14,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 #include "platform.h"
@@ -136,6 +137,52 @@ void platform_net_close(void)
     if (net_sock >= 0)
         close(net_sock);
     net_sock = -1;
+}
+
+/***************************************************************
+ * HTTPS, for the tests alone: without TLS, to NICE_CHESS_HTTP.
+ ***************************************************************/
+int platform_https_there(void)
+{
+    const char *a = getenv("NICE_CHESS_HTTP");
+    return a && *a;
+}
+
+int platform_https(const char *host, const char *request, int n,
+                   int (*take)(const char *buf, int n))
+{
+    (void) host;
+    if (!platform_https_there())
+        return PLATFORM_E_NOHTTPS;
+    char ip[16];
+    unsigned port;
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof a);
+    a.sin_family = AF_INET;
+    if (sscanf(getenv("NICE_CHESS_HTTP"), "%15[0-9.]:%u", ip, &port) != 2
+            || inet_pton(AF_INET, ip, &a.sin_addr) != 1)
+        return PLATFORM_E_REFUSED;
+    a.sin_port = htons((uint16_t) port);
+
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0)
+        return PLATFORM_E_REFUSED;
+    struct timeval wait = {5, 0};
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
+    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
+    int r = connect(s, (struct sockaddr *) &a, sizeof a) < 0
+         || send(s, request, (size_t) n, MSG_NOSIGNAL) != n ? PLATFORM_E_REFUSED : 0;
+    while (r == 0)
+    {
+        char buf[512];
+        ssize_t got = recv(s, buf, sizeof buf, 0);
+        if (got < 0)
+            r = errno == EAGAIN || errno == EWOULDBLOCK ? PLATFORM_E_TIMEOUT : PLATFORM_E_REFUSED;
+        else if (got == 0 || take(buf, (int) got))
+            break;
+    }
+    close(s);
+    return r;
 }
 
 /***************************************************************

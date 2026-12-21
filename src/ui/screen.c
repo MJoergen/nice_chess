@@ -27,6 +27,7 @@
  *   T               the next time control, and a new game
  *   O               the opening book on or off (on at first)
  *   P               pondering on or off (on at first)
+ *   Y               Lichess's tablebase on or off (on at first, below)
  *   Z               set up a position (below)
  *   W               the panel of the files (below)
  *   L               remote play: look for boards, and play the first
@@ -139,6 +140,15 @@
  * move of the book, when the principal variation has no second move,
  * or when the expected move ends the game, and none with P off.
  *
+ * The tablebase (tablebase.h): at level 5, or strength 5 under a time
+ * control, the engine asks Lichess's tablebase for its move in a
+ * position of up to 7 pieces, on a board with HTTPS and a network, and
+ * plays it with no search. When it gets none, the reason is shown, and
+ * the engine searches. Below 5 it is not asked, as its perfect play
+ * would undo the weakness of the level. With less than a minute on the
+ * engine's clock it is not asked either. There is no pondering on a
+ * move after which it would be asked.
+ *
  * This front end is for NICE only. It does not use printf.
  *
  * Copyright (c) 2026 Michael Jørgensen. MIT license (see LICENSE).
@@ -151,6 +161,7 @@
 #include "files.h"
 #include "pieces.h"
 #include "remote.h"
+#include "tablebase.h"
 #include "version.h"
 
 /***************************************************************
@@ -251,6 +262,7 @@ static const uint8_t level_den[5] = {9, 3, 1, 1, 1};
 static const int16_t level_noise[5] = {800, 600, 320, 170, 0};
 static int    level = 1;
 static int    book = 1;            // The engine plays from its opening book
+static int    tablebase = 1;       // And from the tablebase, at level or strength 5
 
 // The time controls: a base time and an increment, in seconds. The
 // first is none: the clocks count up, and the levels apply.
@@ -361,7 +373,8 @@ static int    ponder_n_san;
 static engine_info_t info;
 static char   info_san[ENGINE_MAX_PV][ENGINE_SAN_MAX]; // Its PV in SAN
 static int    info_n_san;           // The moves of the PV in info_san
-static int    have_info;           // 1 if info is set, 2 if the move was the book's
+static int    have_info;           // 1 if info is set, 2 if the move was the
+                                   // book's, 3 if the tablebase's
 static int    thinking;
 
 // The clocks: for white [0] and black [1], the seconds taken, and the
@@ -714,6 +727,8 @@ static void draw_info(void)
     *p = '\0';
     if (have_info == 2)
         fmt_str(p, "A move of the book.");
+    if (have_info == 3)
+        fmt_str(fmt_str(p, "Tablebase: "), tablebase_text());
     if (have_info == 1)
     {
         p = fmt_uint(fmt_str(p, "Depth "), (uint32_t) info.depth);
@@ -901,7 +916,7 @@ static void draw_all(void)
                   "Enter play  Esc cancel", "");
     else
         draw_help("Arrows+Enter or e2e4: move  Q quit", "U undo  S switch  R rotate  N new",
-                  "+/- level  T time  O book  P ponder", "Z set up a position  W files");
+                  "+/- level  T time  O book  P ponder", "Z set up  W files  Y tablebase");
 }
 
 /***************************************************************
@@ -1292,6 +1307,21 @@ static void set_strength(void)
         engine_set_noise(level_noise[level - 1], game_seed);
 }
 
+// Whether to ask the tablebase for the move of the engine's position,
+// which is the engine's to make.
+static int ask_tablebase(void)
+{
+    if (!tablebase || (control ? strength < ENGINE_STRENGTH_MAX : level < 5))
+        return 0;
+    if (control)
+    {
+        int side = engine_side_to_move() < 0;
+        if (clock_limit(side) < clock_secs[side] + TABLEBASE_MIN_CLOCK / 1000)
+            return 0;
+    }
+    return tablebase_ready();
+}
+
 static void think(void)
 {
     have_info = 0;
@@ -1307,6 +1337,19 @@ static void think(void)
     thinking = 1;
     draw_all();
 
+    if (ask_tablebase())
+    {
+        m = tablebase_move();
+        if (m)
+        {
+            have_info = 3;
+            engine_moved(m);
+            return;
+        }
+        static char why[48];
+        fmt_str(fmt_str(why, "No tablebase: "), tablebase_text());
+        message = why;
+    }
     set_strength();
     set_times();
     engine_limits_t limits = {0, 0, stop_search};
@@ -1349,7 +1392,7 @@ static void ponder(void)
     engine_move_to_san(e, expected_san);
     if (n_played + 1 >= MAX_PLAYED || engine_make_move(e))
         return;
-    if (engine_result() != ENGINE_PLAYING)
+    if (engine_result() != ENGINE_PLAYING || ask_tablebase())
     {
         engine_undo();
         return;
@@ -2379,6 +2422,11 @@ static int handle_key(int k)
             break;
         case 'o': book = !book; break;
         case 'p': ponder_on = !ponder_on; break;
+        case 'y':
+            tablebase = !tablebase;
+            message = !tablebase ? "Tablebase off."
+                    : control ? "Tablebase on, at strength 5." : "Tablebase on, at level 5.";
+            break;
         case 'z': start_edit(); break;
         case 'w': open_files(); break;
         default: break;

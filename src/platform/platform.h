@@ -87,6 +87,37 @@ int platform_net_recv(char *buf, int n, uint32_t *ip);
 // Closes the endpoint.
 void platform_net_close(void);
 
+// HTTPS, for the tablebase (ui/tablebase.c): one request to a server,
+// and its reply. On the MEGA65, nice.c built with -D NICE_HTTPS uses the
+// TLS client of NiceMonMEGA65's monitor, from V4.0.1 on, which checks
+// the server's certificates; without it, with an older monitor, or
+// without one, there is no HTTPS. On a PC there is none either, but for
+// the tests, host.c sends the request without TLS, whatever the host,
+// to the address in the environment variable NICE_CHESS_HTTP, such as
+// 127.0.0.1:8080. The errors are negative: the monitor's, as for the
+// files below, or on a PC the one of those that fits.
+enum
+{
+    PLATFORM_E_NOIP     = -40,  // The board has no IP address
+    PLATFORM_E_NODNS    = -46,  // Nor a DNS server
+    PLATFORM_E_REFUSED  = -53,  // No connection
+    PLATFORM_E_TIMEOUT  = -55,  // No answer in time
+    PLATFORM_E_NOCLOCK  = -60,  // The clock is not set, so the dates of
+                                // the certificates cannot be checked
+    PLATFORM_E_NOHTTPS  = -102  // No HTTPS on this machine
+};
+
+// Whether there is HTTPS on this machine.
+int platform_https_there(void);
+
+// Sends the n bytes of request to port 443 of host, a name that stays
+// where it is, and calls take with the bytes of the reply as they come,
+// until take returns nonzero, or the server ends the reply. Returns 0
+// then, or an error. It waits: about a second or two on the board, and
+// up to half a minute if the network does not answer.
+int platform_https(const char *host, const char *request, int n,
+                   int (*take)(const char *buf, int n));
+
 // Files: those of one folder, by their names, which have no path. On
 // the MEGA65 it is the folder NICE/CHESS of the SD card, which must be
 // there, through the file entries of NiceMonMEGA65's monitor, in nice.c

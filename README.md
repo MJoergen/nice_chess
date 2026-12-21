@@ -88,6 +88,7 @@ The other keys are on the screen:
 - T: the next time control, and a new game.
 - O: the opening book on or off.
 - P: pondering on or off.
+- Y: Lichess's tablebase on or off (The tablebase, below).
 - Z: set up a position (Setting up a position, below).
 - W: save the position or the game, or load one (Positions and games in
   files, below).
@@ -163,6 +164,36 @@ engine's time counted from your move, so it sees deeper. If you play
 another, it starts again. Pondering is on at first, at every level and
 strength, and P turns it off. The ratings above were measured without
 it; on the host, pondering was worth about 60 Elo at 10+0.1 (LOG.md).
+
+### The tablebase
+
+At level 5, or strength 5 under a time control, the engine asks the
+[tablebase of lichess.org](https://github.com/lichess-org/lila-tablebase)
+for its move once at most 7 pieces are left, kings and pawns included,
+and neither side may castle. The tablebase knows the best move of every
+such position. The answer takes a second or two, and the engine plays
+it without a search. In place of the search's score, the screen shows
+the result for the engine, and the distance to the next capture or
+move of a pawn, in plies: `Tablebase: win, DTZ 9`.
+
+It needs:
+
+- The monitor of NiceMonMEGA65 V4.0.1 or later, whose HTTPS it uses.
+  Under V4.0 the engine plays without the tablebase.
+- An IP address and a DNS server, which BASIC's `DHCP` gets, and a
+  network that reaches the Internet.
+- The time of day, from the real-time clock, or BASIC's `NTP` or
+  `TIME`, as the server's certificates have dates.
+
+Without an answer, the engine searches as always, a line such as
+`No tablebase: the clock is not set` says why, and it does not ask
+again for a minute. It does not ask with less than a minute on its
+clock, and it does not ponder on a move after which it would ask.
+
+Each request sends the position to lichess.org, and nothing about you
+or the board beyond its address on the Internet. The tablebase is on
+at first. Y turns it off, as for a game where such help is not
+allowed.
 
 ### Setting up a position
 
@@ -263,7 +294,9 @@ how many plies it made. A name with an extension must end in `.fen` or
 
 `go` makes the engine move: 5 seconds on the board. `go depth 4` or `go nodes 20000` are quicker. `book on` makes
 `go` play from the opening book, where the position is in it, and
-`book` lists its moves.
+`book` lists its moves. `tablebase on` makes `go` ask Lichess's
+tablebase, as the windowed front end does at level 5; it is off at
+first.
 
 ## Remote play
 
@@ -345,7 +378,8 @@ deterministic.
 `linux-x86_64/nice_chess` has the same commands as the text front end
 at a terminal; there `go` takes 1 second. After `uci` it speaks UCI,
 so a chess GUI can play it. Its option `OwnBook` turns the book on; it
-is off at first. Its option `Strength`, 1 to 5, is the strength of the
+is off at first. The board's text front end has the option `Tablebase`
+too, off at first; the host's has it, but no HTTPS to use it with. Its option `Strength`, 1 to 5, is the strength of the
 windowed front end; it is 5 at first. Its option `Noise`, 0 to 1000,
 is the noise of a level in centipawns; it is 0 at first, and counts
 only at strength 5. It ponders: `go ponder` thinks on
