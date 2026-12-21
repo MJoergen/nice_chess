@@ -24,5 +24,11 @@ undo
 show
 load illegal.pgn
 show
+load prose.pgn
+show
+undo
+show
+load bare.pgn
+show
 load bad.fen.pgn
 quit

@@ -365,8 +365,9 @@ static int skip_line(reader_t *r)
 }
 
 // Reads a tag, after its [: its name, and its value, to value, of
-// size bytes. Returns the byte after the ].
-static int read_tag(reader_t *r, char *name, int name_size, char *value, int size)
+// size bytes. Sets *is_tag if it has both: text in brackets is no tag.
+// Returns the byte after the ].
+static int read_tag(reader_t *r, char *name, int name_size, char *value, int size, int *is_tag)
 {
     int c, n = 0;
     while ((c = r_get(r)) != -1 && is_space(c))
@@ -378,6 +379,8 @@ static int read_tag(reader_t *r, char *name, int name_size, char *value, int siz
     n = 0;
     while (c != -1 && c != '"' && c != ']')
         c = r_get(r);
+    if (c == '"' && name[0])
+        *is_tag = 1;
     if (c == '"')
         while ((c = r_get(r)) != -1 && c != '"')
         {
@@ -411,6 +414,24 @@ static int number_end(const char *w)
     while (w[j] == '.')
         ++j;
     return j > i ? j : 0;
+}
+
+// Whether a word is a legal move of the opening position: then that
+// position is set, or else the game is as it was.
+static int opens_game(const char *word)
+{
+    static move_t moves[ENGINE_MAX_GAME];
+    char first[ENGINE_FEN_MAX];
+    engine_start_fen(first);
+    int n = engine_game_moves(moves);
+    engine_set_fen(ENGINE_START_FEN, 0);
+    const char *end;
+    if (engine_parse_san(word, &end) && *end == '\0')
+        return 1;
+    engine_set_fen(first, 0);
+    for (int i = 0; i < n; ++i)
+        engine_make_move(moves[i]);
+    return 0;
 }
 
 int files_load_pgn(const char *name, files_pgn_t *info)
@@ -462,9 +483,8 @@ int files_load_pgn(const char *name, files_pgn_t *info)
             if (set)
                 break;          // The tags of the next game
             char value[ENGINE_FEN_MAX + 8];
-            c = read_tag(&r, tag, (int) sizeof tag, value, (int) sizeof value);
+            c = read_tag(&r, tag, (int) sizeof tag, value, (int) sizeof value, &have_tags);
             line_start = 1;
-            have_tags = 1;
             if (same_text(tag, "FEN"))
                 for (int i = 0; (fen[i] = value[i]) != '\0'; ++i)
                     ;
@@ -491,7 +511,7 @@ int files_load_pgn(const char *name, files_pgn_t *info)
         }
         if (w[0] == '$' || w[0] == '!' || w[0] == '?')
             continue;           // A NAG, which may follow a move with no space, or a mark of its own
-        if (!set)
+        if (!set && have_tags)
         {
             if (engine_set_fen(fen[0] ? fen : ENGINE_START_FEN, 0))
             {
@@ -505,6 +525,9 @@ int files_load_pgn(const char *name, files_pgn_t *info)
             continue;           // A move number alone
         if (same_text(m, "1-0") || same_text(m, "0-1") || same_text(m, "1/2-1/2") || same_text(m, "*"))
             break;              // The result ends the game
+        if (!set && !opens_game(m))
+            break;              // No tags and no move: the file has no game
+        set = 1;
         const char *end;
         move_t mv = engine_parse_san(m, &end);
         if (!mv || *end != '\0')

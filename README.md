@@ -224,7 +224,9 @@ A PGN file made elsewhere loads too, but only its first game, and of
 that only the main line: comments, variations, and NAGs are skipped. A
 move that is not legal ends the load, after the moves before it, and
 the message says which. So does a game longer than the 448 plies the
-engine's history holds. Of `games.pgn`, the first game is the oldest.
+engine's history holds. A file that has no tags, and does not start
+with a legal move, has no game, and the game on the board stays. Of
+`games.pgn`, the first game is the oldest.
 
 At the end of each game, the game is added to the end of
 `NICE/CHESS/games.pgn`. The panel's message says so, or why it was not.

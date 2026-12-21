@@ -88,7 +88,9 @@ typedef struct
 // The load stops at the result, or at a tag after the moves, or early, at
 // a move that is not legal, or when the history is full, and says so in
 // info. Returns 0 if the position was set, or an error, and then the
-// position is as it was: FILES_E_NOGAME, FILES_E_FEN, or one of the file.
+// position and the history are as they were: FILES_E_NOGAME for a file
+// that has no tags and does not start with a legal move of the opening
+// position, FILES_E_FEN, or one of the file.
 int files_load_pgn(const char *name, files_pgn_t *info);
 
 // The text of an error of the files, as "No such file.": at most 38

@@ -407,7 +407,7 @@ file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin b
 	@rm -rf build/test/files && mkdir -p build/test/files
 	@NICE_CHESS_DIR=build/test/files tools/runtest.sh host_files files /dev/null host build/host/filetest
 	@NICE_CHESS_DIR=build/test/nofolder tools/runtest.sh host_files_nofolder files_nofolder /dev/null host build/host/filetest
-	@rm -rf build/test/files && mkdir -p build/test/files && cp tests/bad.fen tests/odd.pgn tests/illegal.pgn build/test/files/
+	@rm -rf build/test/files && mkdir -p build/test/files && cp tests/bad.fen tests/odd.pgn tests/illegal.pgn tests/prose.pgn tests/bare.pgn build/test/files/
 	@NICE_CHESS_DIR=build/test/files SOURCE_DATE_EPOCH=0 tools/runtest.sh host_text_files text_files tests/text_files.input host build/host/chess_text
 	@tools/check_pgn.py build/test/files/game.pgn build/test/files/long.pgn build/test/files/long2.pgn
 	@tools/runtest.sh mega65_files_none files_none /dev/null nice build/test/mon_filetest.bin
@@ -420,7 +420,7 @@ file-test: build/host/filetest build/host/chess_text build/mega65/filetest.bin b
 	else \
 	    tools/card.sh build/test/card.img && $(ROMRUN) mega65_files files_rom tests/files_rom.input rom build/mega65/filetest.bin || exit 1; \
 	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_files_nofolder files_nofolder tests/files_rom.input rom build/mega65/filetest.bin || exit 1; \
-	    tools/card.sh build/test/card.img tests/bad.fen tests/odd.pgn tests/illegal.pgn && $(ROMRUN) mega65_text_files text_files_rom build/test/text_files_rom.input rom build/mega65/chess_text.bin || exit 1; \
+	    tools/card.sh build/test/card.img tests/bad.fen tests/odd.pgn tests/illegal.pgn tests/prose.pgn tests/bare.pgn && $(ROMRUN) mega65_text_files text_files_rom build/test/text_files_rom.input rom build/mega65/chess_text.bin || exit 1; \
 	    tools/card.sh build/test/card.img && $(ROMRUN) mega65_screen_files screen_files build/test/screen_files_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	    tools/card.sh build/test/card.img --no-chess && $(ROMRUN) mega65_screen_nofolder screen_nofolder build/test/screen_nofolder_rom.input rom build/mega65/chess_screen.bin || exit 1; \
 	    tools/card.sh build/test/card.img tests/mate.fen tests/odd.pgn tests/illegal.pgn && $(ROMRUN) mega65_screen_pgn screen_pgn build/test/screen_pgn_rom.input rom build/mega65/chess_screen.bin || exit 1; \
