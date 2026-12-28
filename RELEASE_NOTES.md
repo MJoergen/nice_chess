@@ -13,7 +13,7 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
-## V1.6 (not released)
+## V1.6 (2026-12-28)
 
 Positions and games in files, a setup of a position, the moves in
 SAN, and the move from Lichess's tablebase in the endgame. The engine
@@ -129,9 +129,12 @@ table.
   and under NiceMonMEGA65's ROM in niceemu, and `make tablebase-live`
   at Lichess itself.
 
-Built with nice_cpu V4.0. The files and the tablebase were checked on a
-MEGA65 R6 under NiceMonMEGA65 V4.0.1 (LOG.md); `make release-check` is
-still to be run.
+Built with nice_cpu V4.0. Checked on a MEGA65 R6 under NiceMonMEGA65
+V4.0.1, in a build after it, V4.0.1-10-g23efb68: the files, the
+tablebase, `make board-test`, which passed, and `make board-match`, in
+which the board won one game by checkmate and drew the other by the
+50-move rule, with no illegal move. The minimal build's test passed on
+a Nexys4DDR, and `make board-remote` between the two (LOG.md).
 
 ## V1.5 (2026-12-20)
 
