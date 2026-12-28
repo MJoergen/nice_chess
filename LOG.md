@@ -2,6 +2,36 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-28: A transposition table of 8192 entries on the Nexys4DDR (#34)
+
+The minimal build and the peer had `TT_BITS=8`, 256 entries, for the
+24K words that the Nexys4DDR gave a program before NiceMonMEGA65 V4.0.
+They now have `TT_BITS=13` (`MINITT` in the Makefile), 8192 entries,
+64 KB, and two pages of linear memory, where one.
+
+- `make size`: the minimal build needs 37852 words of the 57306, where
+  22128, and the peer 38092, where 22358. About 19200 are left in
+  each, for the peer's wasm stack of 8 KB and `-O 2`. `TT_BITS=14`
+  would leave about 2700. The peak of the NICE stack on
+  `tests/size_mini.input` is 314 words, where 472, as the search
+  takes another path.
+- A match of the host builds, new against old, at 20000 nodes a move:
+  cutechess-cli, 100 openings of `8moves_v3.pgn`, each with both
+  colors. 103 wins, 56 losses, 41 draws: 61.8%, 83 +/- 44 Elo,
+  LOS 100%.
+- mchess2's search suite (548 positions, each from a cleared table):
+  299 solved against 301 at 20000 nodes, and 343 against 333 at
+  60000. With a cleared table at each position, 256 entries are
+  nearly enough for 20000 nodes; in a game the larger table keeps the
+  entries of the moves before.
+- Steps in niceemu, for 31 moves of the game of `tests/remote.expected`
+  sent one after the other (positions after 10 to 70 plies, `go`, so
+  20000 nodes): 1363242683 against 1402863393, 2.8% fewer, 44.0
+  million a move, about 0.82 seconds on the board.
+- The games of `tests/remote.expected` and `tests/remote_text.expected`
+  follow other moves from move 36 and move 46, and end as before, 1-0
+  and 0-1, by mate.
+
 ## 2026-12-28: the tablebase on the MEGA65 R6 (#36)
 
 The lookup of 2026-12-21 on the board: the R6, whose monitor shows

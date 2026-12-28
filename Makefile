@@ -97,12 +97,13 @@ NICEFLAGS = -O 2 -D NDEBUG --no-bounds-checks --trust-alignment --byte-windows \
 # The MEGA65: the same, built for the monitor, which loads it at 0x40000.
 MONFLAGS = $(NICEFLAGS) --monitor
 # The minimal build (src/ui/mini.c), for the Nexys4DDR's 56K words
-# (#28), which were 24K when it was made: optimized for size, a transposition table of 256 entries
-# (TT_BITS), and one page of memory, of which it reserves only up to
-# the end of its static data (--memory-bytes auto). The wasm stack stays
-# 8 KB, as the opening book keeps about 3 KB of moves on it.
-MINIFLAGS = -O z -D NDEBUG -D TT_BITS=8 --no-bounds-checks --trust-alignment --byte-windows \
-            --stack 8192 --memory 65536 --memory-bytes auto --symbols --keep
+# (#28): optimized for size, a transposition table of 8192 entries,
+# 64 KB (TT_BITS, #34), and two pages of memory, of which it reserves
+# only up to the end of its static data (--memory-bytes auto). The wasm
+# stack stays 8 KB, as the opening book keeps about 3 KB of moves on it.
+MINITT = 13
+MINIFLAGS = -O z -D NDEBUG -D TT_BITS=$(MINITT) --no-bounds-checks --trust-alignment --byte-windows \
+            --stack 8192 --memory 131072 --memory-bytes auto --symbols --keep
 MINI = src/ui/mini.c src/ui/miniuci.c
 # Remote play's player whose engine plays (#27).
 PEER = src/ui/peer.c src/ui/remote.c
@@ -351,13 +352,13 @@ build/host/chess_text: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/re
 
 build/host/chess_mini: $(ENGINE) $(HEADERS) $(UIHEADERS) $(MINI) src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
-	$(CC) $(HOSTFLAGS) -DTT_BITS=8 -o $@ $(ENGINE) $(VERSIONC) $(MINI) src/platform/host.c
+	$(CC) $(HOSTFLAGS) -DTT_BITS=$(MINITT) -o $@ $(ENGINE) $(VERSIONC) $(MINI) src/platform/host.c
 
 # The player of remote play whose engine plays (src/ui/peer.c), which
 # the remote tests run twice, over the loopback.
 build/host/chess_peer: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)
-	$(CC) $(HOSTFLAGS) -DTT_BITS=8 -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/host.c
+	$(CC) $(HOSTFLAGS) -DTT_BITS=$(MINITT) -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/host.c
 
 build/host/chess_fast: $(ENGINE) $(HEADERS) $(UIHEADERS) src/ui/text.c src/ui/remote.c src/ui/files.c src/ui/tablebase.c src/platform/host.c $(VERSIONC)
 	@mkdir -p $(@D)

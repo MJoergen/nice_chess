@@ -17,7 +17,8 @@ checked on.
 
 Positions and games in files, a setup of a position, the moves in
 SAN, and the move from Lichess's tablebase in the endgame. The engine
-searches as in V1.5.
+searches as in V1.5, but on the Nexys4DDR with a larger transposition
+table.
 
 **What it needs**
 
@@ -106,6 +107,11 @@ searches as in V1.5.
 - The MEGA65 builds have four pages of linear memory, where three. The
   windowed front end needs 96493 words of the 122842 that the monitor
   gives a program, and the text front end 92397.
+- The Nexys4DDR's builds, the minimal build and the peer, have a
+  transposition table of 8192 entries, where 256, in the room of the
+  monitor's 56K words (#34). Against the old build, at the same 20000
+  nodes a move, it scored 61.8% in 200 games, about 83 Elo. They need
+  37852 and 38092 words of the 57306.
 
 **From a checkout**
 
