@@ -97,12 +97,12 @@ NICEFLAGS = -O 2 -D NDEBUG --no-bounds-checks --trust-alignment --byte-windows \
 # The MEGA65: the same, built for the monitor, which loads it at 0x40000.
 MONFLAGS = $(NICEFLAGS) --monitor
 # The minimal build (src/ui/mini.c), for the Nexys4DDR's 56K words
-# (#28): optimized for size, a transposition table of 8192 entries,
-# 64 KB (TT_BITS, #34), and two pages of memory, of which it reserves
+# (#28): optimized for speed, as the MEGA65's, a transposition table of
+# 8192 entries, 64 KB (TT_BITS), and two pages of memory (#34), of which it reserves
 # only up to the end of its static data (--memory-bytes auto). The wasm
 # stack stays 8 KB, as the opening book keeps about 3 KB of moves on it.
 MINITT = 13
-MINIFLAGS = -O z -D NDEBUG -D TT_BITS=$(MINITT) --no-bounds-checks --trust-alignment --byte-windows \
+MINIFLAGS = -O 2 -D NDEBUG -D TT_BITS=$(MINITT) --no-bounds-checks --trust-alignment --byte-windows \
             --stack 8192 --memory 131072 --memory-bytes auto --symbols --keep
 MINI = src/ui/mini.c src/ui/miniuci.c
 # Remote play's player whose engine plays (#27).

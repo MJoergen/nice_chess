@@ -111,8 +111,10 @@ table.
   transposition table of 8192 entries, where 256, in the room of the
   monitor's 56K words (#34). Against the old build, at the same 20000
   nodes a move, it scored 61.8% in 200 games, about 83 Elo. The peer's
-  wasm stack is 8 KB again, where 4 KB, as the minimal build's. They
-  need 37852 and 39116 words of the 57306, and the peer searches to the
+  wasm stack is 8 KB again, where 4 KB, as the minimal build's. Both
+  are optimized for speed (`-O 2`), as the MEGA65's are, where for
+  size: a move of 20000 nodes takes about 0.6 seconds, where 0.8. They
+  need 40682 and 43260 words of the 57306, and the peer searches to the
   63 plies that the engine allows, where 41.
 
 **From a checkout**

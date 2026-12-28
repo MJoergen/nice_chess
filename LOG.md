@@ -2,6 +2,28 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-28: -O 2 for the Nexys4DDR's builds (#34)
+
+The minimal build and the peer were optimized for size (`-O z`), for
+the 24K words of the Nexys4DDR before NiceMonMEGA65 V4.0. They are now
+`-O 2`, as the MEGA65's builds; MINIFLAGS differs from NICEFLAGS only
+in the table, the memory, and `--memory-bytes auto`.
+
+- `make size`: the code and the runtime of the minimal build are
+  10670 words, where 7896, and the peer's 13508, where 9370. They need
+  40682 and 43260 words of the 57306, and fit by 16624 and 14046. The
+  peak NICE stack on `tests/size_mini.input` is 398 words, where 314.
+- Steps in niceemu, for the 31 moves of the entry of the table, below:
+  1045498983 against 1363241864, 23.3% fewer, 33.7 million a move,
+  about 0.63 seconds on the board, where 0.82. The moves are the
+  same, as the search counts nodes.
+- On the Nexys4DDR: `tests/mini.input` gives the replies of
+  `tests/mini.expected`, and the 31 moves are those of niceemu, in
+  22.0 seconds with the load and board.py's 1 second, where 29.9.
+  `make board-remote ETH=192.168.1.67 ETH2=192.168.1.66`: 79 plies to
+  1-0 by mate, in 99 seconds, the same moves in both logs.
+- `make match-mini`: 2 of 2 against random moves.
+
 ## 2026-12-28: The Nexys4DDR's builds of #34 on the board
 
 The minimal build and the peer of `3f4ce4b`, with 8192 entries and two

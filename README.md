@@ -60,8 +60,8 @@ first.
 
 Under NiceMonMEGA65's monitor the Nexys4DDR gives a program 56K words,
 too few for the front ends. `nice_chess-nexys-TAG.bin` is a minimal
-build for it: the same engine, optimized for size, with a
-transposition table of 8192 entries and the opening book. It has no
+build for it: the same engine, with a transposition table of 8192
+entries and the opening book. It has no
 screen and no clock. On the console it speaks a part of UCI: `uci`,
 `isready`, `ucinewgame`, `position startpos|fen FEN [moves M...]`,
 `go [nodes N]`, and `quit`. `go` plays a move of the book, or searches

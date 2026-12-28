@@ -99,8 +99,8 @@ for the board.
   (Zobrist key, evaluation sums) and the captures-only move list
   against the full one at every perft node, so it catches
   engine bugs that the NICE builds, without asserts, do not.
-- NICE builds are `-O 2 -D NDEBUG --no-bounds-checks`, and the minimal
-  build and the Nexys4DDR's peer `-O z`: an access out of bounds is
+- NICE builds are `-O 2 -D NDEBUG --no-bounds-checks`, the minimal
+  build and the Nexys4DDR's peer too: an access out of bounds is
   not caught there; the host build's asserts are the check. Size
   counts: `make size` must pass.
 - Speed is measured in niceemu steps, which are deterministic. Report

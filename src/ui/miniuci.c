@@ -11,8 +11,8 @@
 #include "miniuci.h"
 #include "version.h"
 
-// The nodes of a search, where go names none: 30 to 45 million steps
-// at -O z, under a second on a board.
+// The nodes of a search, where go names none: about 34 million steps
+// at -O 2, under a second on a board.
 #ifndef MINI_NODES
 #define MINI_NODES 20000
 #endif
