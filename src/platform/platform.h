@@ -99,7 +99,8 @@ void platform_net_close(void);
 enum
 {
     PLATFORM_E_NOIP     = -40,  // The board has no IP address
-    PLATFORM_E_NODNS    = -46,  // Nor a DNS server
+    PLATFORM_E_NODHCP   = -45,  // No answer from a DHCP server
+    PLATFORM_E_NODNS    = -46,  // No DNS server
     PLATFORM_E_REFUSED  = -53,  // No connection
     PLATFORM_E_TIMEOUT  = -55,  // No answer in time
     PLATFORM_E_NOCLOCK  = -60,  // The clock is not set, so the dates of
@@ -113,8 +114,10 @@ int platform_https_there(void);
 // Sends the n bytes of request to port 443 of host, a name that stays
 // where it is, and calls take with the bytes of the reply as they come,
 // until take returns nonzero, or the server ends the reply. Returns 0
-// then, or an error. It waits: about a second or two on the board, and
-// up to half a minute if the network does not answer.
+// then, or an error. With no IP address or no DNS server, the first
+// call asks DHCP for them. It waits: about two and a half seconds on
+// the board, and up to half a minute if the network does not answer,
+// or some 16 seconds more for DHCP.
 int platform_https(const char *host, const char *request, int n,
                    int (*take)(const char *buf, int n));
 

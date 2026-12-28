@@ -180,8 +180,10 @@ It needs:
 
 - The monitor of NiceMonMEGA65 V4.0.1 or later, whose HTTPS it uses.
   Under V4.0 the engine plays without the tablebase.
-- An IP address and a DNS server, which BASIC's `DHCP` gets, and a
-  network that reaches the Internet.
+- An IP address and a DNS server, from the network's DHCP server,
+  and a network that reaches the Internet. The board gets them on its
+  own after a reset, and `DHCP` in BASIC gets them too. Without them,
+  the engine asks DHCP itself, once, before its first request.
 - The time of day, from the real-time clock, or BASIC's `NTP` or
   `TIME`, as the server's certificates have dates.
 

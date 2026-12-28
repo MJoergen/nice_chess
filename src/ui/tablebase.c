@@ -275,6 +275,7 @@ move_t tablebase_move(void)
         switch (r)
         {
             case PLATFORM_E_NOIP:    set_text("no IP address", "", ""); break;
+            case PLATFORM_E_NODHCP:  set_text("no DHCP server", "", ""); break;
             case PLATFORM_E_NODNS:   set_text("no DNS server", "", ""); break;
             case PLATFORM_E_TIMEOUT: set_text("no answer in time", "", ""); break;
             case PLATFORM_E_NOCLOCK: set_text("the clock is not set", "", ""); break;

@@ -16,7 +16,9 @@ monitor's own ROM ($NICEROM, NiceMonMEGA65's build/rom_test.bin), whose
 TLS client talks to a TLS 1.3 server here, on the frames of niceemu
 (--eth-udp), through tools/lib/tcppeer.py and tlspeer.py of that
 checkout ($NICEMON). The board gets its address and its DNS server by
-DHCP, and trusts the root of the test's certificates, on its card, in
+DHCP, typed to BASIC before the program, or, as after a load over the
+debug link, which forgets them, by the program's own request; and it
+trusts the root of the test's certificates, on its card, in
 NICE/ROOTS. It needs Python's cryptography, mkfs.fat, and mtools; what
 is missing is named, and the test skipped.
 
@@ -208,9 +210,10 @@ def rom(text_bin: str, screen_bin: str, live: bool) -> None:
         """tcppeer's host, 10.0.0.2, which is the DHCP and the DNS server
         too, and gives its own address for every name."""
 
-        def __init__(self) -> None:
+        def __init__(self, dhcp: bool = True) -> None:
             super().__init__()
             self.names: list[str] = []
+            self.serves_dhcp = dhcp
 
         def udp_to(self, f: bytes, ip: bytes, sport: int, dport: int, data: bytes) -> None:
             self.send_ip(f[6:12], ip, 17,
@@ -222,7 +225,8 @@ def rom(text_bin: str, screen_bin: str, live: bool) -> None:
                 sport, port, n = struct.unpack(">HHH", f[u:u + 6])
                 data = f[u + 8:u + n]
                 if port == 67:
-                    self.dhcp(f, data)
+                    if self.serves_dhcp:
+                        self.dhcp(f, data)
                     return
                 if port == 53:
                     self.dns(f, sport, data)
@@ -286,8 +290,9 @@ def rom(text_bin: str, screen_bin: str, live: bool) -> None:
 
         def run(name: str, prog: str, keys: str, answer: bytes, want: list[str],
                 n_requests: int, unset: bool = False, no_dhcp: bool = False,
-                steps: int = 3000000000, halt: str = "halt\r") -> tuple[str, bool, str]:
-            net = Net()
+                steps: int = 3000000000, halt: str = "halt\r",
+                dhcp_server: bool = True) -> tuple[str, bool, str]:
+            net = Net(dhcp_server)
             requests: list[bytes] = []
             path = "/standard?fen=" + KPK.replace(" ", "_")
 
@@ -374,8 +379,14 @@ def rom(text_bin: str, screen_bin: str, live: bool) -> None:
                 (prefix + "off", screen_bin, "++++yw\rs\x1bq", WIN, ["loaded ", "move "], 0),
                 (prefix + "no_clock", text_bin, text + "quit\r", WIN,
                  ["info string no tablebase: the clock is not set", "bestmove "], 0, True),
-                (prefix + "no_ip", text_bin, text + "quit\r", WIN,
-                 ["info string no tablebase: no ", "bestmove "], 0, False, True),
+                # No DHCP before the program, as after a load over the debug
+                # link: the program asks DHCP itself, once.
+                (prefix + "own_dhcp", text_bin, text + "undo\rgo depth 1\rquit\r", WIN,
+                 ["info string tablebase win, DTZ 9", "bestmove e1d2",
+                  "info string tablebase win, DTZ 9", "bestmove e1d2"], 2, False, True),
+                (prefix + "no_dhcp", text_bin, text + "quit\r", WIN,
+                 ["info string no tablebase: no DHCP server", "bestmove "], 0, False, True, 3000000000,
+                 "halt\r", False),
             ]
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             for name, ok, detail in pool.map(lambda j: run(*j), jobs):

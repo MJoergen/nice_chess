@@ -179,11 +179,14 @@ void platform_net_close(void)
  * TLS client is in the monitor's table from version 1.12 on, that of
  * V4.0.1. While it has a connection, it keeps its state in the TLS area,
  * 0x5C800 to 0x5DBFF, 1K words below the top of the stack: the search's
- * stack may reach into it, but no search runs then.
+ * stack may reach into it, but no search runs then. A program loaded
+ * over the debug link starts with no DNS server, as the cold start
+ * forgets that of DHCP, so the first lookup with none asks DHCP, once.
  ***************************************************************/
 #ifdef NICE_HTTPS
 
 unsigned nc_version(void);
+int nc_net_dhcp(void);
 int nc_dns_lookup(const char *name, unsigned *ip);
 int nc_tcp_open(unsigned *cb, unsigned ip, unsigned port, unsigned sizes);
 int nc_tcp_close(int h, int abort);
@@ -251,7 +254,17 @@ int platform_https(const char *host, const char *request, int n,
     if (known != host)
     {
         known = 0;
+        static int dhcp_tried;
         int r = nc_dns_lookup(host, &ip);
+        if ((r == PLATFORM_E_NOIP || r == PLATFORM_E_NODNS) && !dhcp_tried)
+        {
+            // With an address, DHCP asks for the same one, and so keeps
+            // a host's connection over the debug link.
+            dhcp_tried = 1;
+            r = nc_net_dhcp();
+            if (r == 0)
+                r = nc_dns_lookup(host, &ip);
+        }
         if (r < 0)
             return r;
     }

@@ -1,5 +1,5 @@
 ; https.nasm: the entries of NiceMonMEGA65's monitor for a connection
-; with TLS, 2, 25, 26, 30, 46 to 48, and 50 of its dispatch table, for
+; with TLS, 2, 23, 25, 26, 30, 46 to 48, and 50 of its dispatch table, for
 ; nice.c built with -D NICE_HTTPS (nicebuild.py --asm). Entry n is a JMP
 ; at address 2n of the ROM (NiceMonMEGA65's monitor/README.md, "The
 ; dispatch table"), so a stub jumps there, and the entry returns to
@@ -13,6 +13,8 @@
 
 _nc_version
                 JMP     0x04
+_nc_net_dhcp
+                JMP     0x2E
 _nc_dns_lookup
                 ADD     R1, R1, 0x20000000+4*___wasm_memory
                 ADD     R2, R2, 0x10000000+4*___wasm_memory

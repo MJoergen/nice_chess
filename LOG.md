@@ -28,6 +28,12 @@ end of `cf19c27`.
   mated at move 57 in 32 minutes, with 10 pieces left, so the game had
   no lookup. A lookup in the windowed front end on the board is not
   measured.
+- Then the HTTPS code of `nice.c` asked DHCP itself, once, when the
+  DNS lookup found no IP address or no DNS server. The same six
+  positions, loaded over the debug link with no `DHCP` first: each got
+  its move from Lichess, in 2.36 to 2.40 s, the first, with the DHCP,
+  too. DHCP asked for the board's address, so the debug link kept its
+  connection.
 
 ## 2026-12-21: Lichess's tablebase, over HTTPS (#36)
 
