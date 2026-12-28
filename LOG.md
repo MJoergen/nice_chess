@@ -2,6 +2,33 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-28: the tablebase on the MEGA65 R6 (#36)
+
+The lookup of 2026-12-21 on the board: the R6, whose monitor shows
+`NiceMon V4.0.1-10-g23efb68-dirty`, on the LAN, with the text front
+end of `cf19c27`.
+
+- A load over the debug link (`board.py`, and so every `board-*`
+  target) starts the core, and the cold start forgets the DNS server
+  of DHCP, though the station keeps its address. So the first lookup
+  printed `info string no tablebase: no DNS server`, the front end
+  searched, and it asked no more for a minute, as it should.
+- With `DHCP` typed to BASIC first, and the program run from BASIC
+  over TFTP (`RUN "CHESST.BIN", "IP:6969"`, `nicemon.py tftpd`), the
+  monitor kept the DNS server, and the clock was set. A start from the
+  card after the board's own DHCP is the same.
+- Six positions of 3 to 7 pieces, with the tablebase on: each got its
+  move from Lichess, win, loss, and draw. A lookup took 2.35 to 2.41 s,
+  from the previous `bestmove` to the next: the DNS query, the TCP
+  connection, the TLS handshake, and the reply, as a new connection
+  each time. That is below `TABLEBASE_MIN_MOVE`, 3 s. The same
+  position of 7 pieces with the tablebase off was searched, as before.
+- A game in the windowed front end at level 5, by the same TFTP start,
+  against Stockfish at `UCI_Elo` 2200 and 1 s a move: the engine, black,
+  mated at move 57 in 32 minutes, with 10 pieces left, so the game had
+  no lookup. A lookup in the windowed front end on the board is not
+  measured.
+
 ## 2026-12-21: Lichess's tablebase, over HTTPS (#36)
 
 What issue #36 asked to check first, and what the lookup costs. No
