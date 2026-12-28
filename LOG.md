@@ -2,6 +2,23 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-28: The Nexys4DDR's builds of #34 on the board
+
+The minimal build and the peer of `3f4ce4b`, with 8192 entries and two
+pages of linear memory, on the Nexys4DDR under NiceMonMEGA65 V4.0.1
+(the tools of `V4.0.1-10-g23efb68`).
+
+- `tests/mini.input` through tools/board.py: the replies of
+  `tests/mini.expected`.
+- The 31 moves of the game of `tests/remote.expected` (2026-12-28,
+  above), sent one after the other: the moves of niceemu, in 29.9
+  seconds with the load and the 1 second that board.py waits at the
+  end. niceemu's 1363242683 steps are 25.3 seconds at 53.8 million a
+  second.
+- `make board-remote ETH=192.168.1.67 ETH2=192.168.1.66`, the R6's
+  text front end against the peer: 94 plies to a draw by repetition,
+  in 134 seconds, the same moves in both logs.
+
 ## 2026-12-28: The peer's wasm stack of 8 KB again (#34)
 
 The Nexys4DDR's peer had a wasm stack of 4 KB, where the minimal
