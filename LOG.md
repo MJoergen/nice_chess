@@ -26,14 +26,21 @@ end of `cf19c27`.
 - A game in the windowed front end at level 5, by the same TFTP start,
   against Stockfish at `UCI_Elo` 2200 and 1 s a move: the engine, black,
   mated at move 57 in 32 minutes, with 10 pieces left, so the game had
-  no lookup. A lookup in the windowed front end on the board is not
-  measured.
+  no lookup.
 - Then the HTTPS code of `nice.c` asked DHCP itself, once, when the
   DNS lookup found no IP address or no DNS server. The same six
   positions, loaded over the debug link with no `DHCP` first: each got
   its move from Lichess, in 2.36 to 2.40 s, the first, with the DHCP,
   too. DHCP asked for the board's address, so the debug link kept its
   connection.
+- The windowed front end, `chess_screen.bin` of `c37ce22`, loaded over
+  the debug link: level 5, Z for white's king on e1 and pawn on e2
+  against black's king on e8, and S for the engine to play white. It
+  played `e1d2` 2.36 s after the S, and after `e8d8`, `d2d3` 2.36 s
+  later, both from the tablebase, and the screen showed `Tablebase:
+  win, DTZ 7` in place of the search's line. In the 20 s after
+  `d2d3` it did not ponder, as its next move would be a lookup. In
+  niceemu, without HTTPS, the same keys gave a search, `e1f2`.
 
 ## 2026-12-21: Lichess's tablebase, over HTTPS (#36)
 
