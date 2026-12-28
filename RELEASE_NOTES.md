@@ -15,12 +15,76 @@ checked on.
 
 ## V1.6 (not released)
 
-**The tablebase**
+Positions and games in files, a setup of a position, the moves in
+SAN, and the move from Lichess's tablebase in the endgame. The engine
+searches as in V1.5.
+
+**What it needs**
+
+- The same as V1.5: the MEGA65 builds and the Nexys4DDR's need the
+  monitor of NiceMonMEGA65 V4.0 or later, and the builds for niceemu
+  the niceemu of nice_cpu V4.0. From the SD card:
+  `RUN "nice_chess-V1.6.bin"`.
+- The files need the folder `NICE/CHESS` on the card, made with a PC:
+  the monitor makes no folders.
+- The tablebase needs NiceMonMEGA65 V4.0.1 or later (below).
+
+**Moves in SAN** (#35, #5)
+
+- The windowed front end shows the moves of the game and the principal
+  variation in SAN, such as `Nf3` and `O-O`. A move is still typed in
+  coordinate notation, such as `e2e4`, as N, B, R, Q, and K are keys of
+  their own.
+- The text front end takes a move in SAN too, after `move` or alone.
+  What it writes stays in coordinate notation, as UCI has it.
+- A game that starts with black to move shows `1. ...` and black's
+  move in the list (#38).
+
+**Setting up a position** (#35)
+
+- Z in the windowed front end sets up a position, from the one on the
+  board: K, Q, R, B, N, and P put a piece, C changes its color, INST/DEL
+  or Space empties a square, X clears the board, O sets up the opening
+  position, and S changes the side to move. RETURN, or Z again, plays
+  from it; ESC leaves the game as it was.
+- The castling rights are those that the kings and rooks on their
+  squares allow. A position that is not legal is refused, with the
+  reason.
+- The game from the position is a new game: you have the side to move,
+  the clocks start again, and the book is not used. U takes back moves
+  to the position, not before it.
+
+**Positions and games in files** (#35)
+
+- W in the windowed front end opens a panel of the `.fen` and `.pgn`
+  files of `NICE/CHESS`: the first 128 by name, with a line that says
+  so if there are more (#39). RETURN loads the chosen file. A typed name
+  saves the position as `NAME.fen`, or, with Left and Right, the game as
+  `NAME.pgn`. A file that is there is replaced only after a second
+  RETURN.
+- Each game that ends is added to `NICE/CHESS/games.pgn`.
+- A saved game has the Seven Tag Roster, with the date of the
+  real-time clock, SetUp and FEN for a game from a set-up or loaded
+  position, TimeControl and the clock after each move under a time
+  control, and Termination for a game lost on time or left.
+- A PGN file loads its first game, the main line, with its moves, so
+  that U takes them back. Comments, variations, NAGs, and a byte order
+  mark are skipped. A move that is not legal ends the load after the
+  moves before it, and the message names it. A file with no game, such
+  as one of prose, leaves the game on the board as it was (#37).
+- The text front end has `save NAME` and `load NAME`: a position, or
+  with `.pgn` a game.
+- Without `NICE/CHESS` on the card, both front ends say so, and W does
+  not open.
+- The help below the board has four rows, so the list of moves has 8
+  rows, where 9.
+
+**The tablebase** (#36)
 
 - At level 5, or strength 5 under a time control, the MEGA65 builds ask
   the tablebase of lichess.org for the move once at most 7 pieces are
-  left and neither side may castle, and play it without a search
-  (#36). The windowed front end shows `Tablebase: win, DTZ 9` in place
+  left and neither side may castle, and play it without a search.
+  The windowed front end shows `Tablebase: win, DTZ 9` in place
   of the search's line, and does not ponder on a move after which it
   would ask. Y turns the tablebase off, and on again; it is on at
   first.
@@ -36,9 +100,28 @@ checked on.
   ask again for a minute. It does not ask with less than a minute on
   its clock.
 - Each request sends the position to lichess.org.
+
+**The builds**
+
+- The MEGA65 builds have four pages of linear memory, where three. The
+  windowed front end needs 96493 words of the 122842 that the monitor
+  gives a program, and the text front end 92397.
+
+**From a checkout**
+
+- `make file-test`, in `make test`, tests the files on the host, and
+  under NiceMonMEGA65's own ROM in niceemu, on a FAT32 card image. That
+  part needs the ROM (`NICEROM`), `mkfs.fat`, and mtools, and is
+  skipped without them.
+- `make pgn-games` loads and saves the first game of each file of
+  `games/`, and compares them with python-chess.
 - `make tablebase-test`, in `make test`, tests the lookup on the host
   and under NiceMonMEGA65's ROM in niceemu, and `make tablebase-live`
   at Lichess itself.
+
+Built with nice_cpu V4.0. The files and the tablebase were checked on a
+MEGA65 R6 under NiceMonMEGA65 V4.0.1 (LOG.md); `make release-check` is
+still to be run.
 
 ## V1.5 (2026-12-20)
 
