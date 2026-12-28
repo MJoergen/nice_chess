@@ -107,12 +107,10 @@ MINIFLAGS = -O z -D NDEBUG -D TT_BITS=$(MINITT) --no-bounds-checks --trust-align
 MINI = src/ui/mini.c src/ui/miniuci.c
 # Remote play's player whose engine plays (#27).
 PEER = src/ui/peer.c src/ui/remote.c
-# The peer for the Nexys4DDR: as the minimal build, with a wasm stack
-# of 4 KB, which leaves its 1024 words to the NICE stack. A search
-# keeps 25 words on the NICE stack for each ply, and 16 bytes on the
-# wasm stack, to 63 plies; the book's 3 KB is the most on the wasm
-# stack (LOG.md, 2026-11-21).
-NEXYSPEERFLAGS = $(subst --stack 8192,--stack 4096,$(MINIFLAGS))
+# The peer for the Nexys4DDR is built as the minimal build (MINIFLAGS).
+# A search keeps 25 words on the NICE stack for each ply, and 16 bytes
+# on the wasm stack, to 63 plies; the book's 3 KB is the most on the
+# wasm stack (LOG.md, 2026-11-21).
 # The network on the boards: the monitor's UDP entries, through the stubs
 # of src/platform/net.nasm, for the builds of remote play under the monitor.
 PEERNET = -D NICE_NET --asm src/platform/net.nasm
@@ -283,7 +281,7 @@ build/nice/monstub.bin: $(NICE_CPU)/runtime/test/monitor.nasm $(TOOLCHAIN)
 # its 56K words, as the minimal build, and for the MEGA65.
 build/nexys/chess_peer.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/nice.c src/platform/net.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)
-	$(NICEBUILD) $(NEXYSPEERFLAGS) --monitor $(PEERNET) -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/nice.c
+	$(NICEBUILD) $(MINIFLAGS) --monitor $(PEERNET) -o $@ $(ENGINE) $(VERSIONC) $(PEER) src/platform/nice.c
 
 build/mega65/chess_peer.bin: $(ENGINE) $(HEADERS) $(UIHEADERS) $(PEER) src/platform/nice.c src/platform/net.nasm $(VERSIONC) $(TOOLCHAIN)
 	@mkdir -p $(@D)

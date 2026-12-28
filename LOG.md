@@ -2,6 +2,21 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-28: The peer's wasm stack of 8 KB again (#34)
+
+The Nexys4DDR's peer had a wasm stack of 4 KB, where the minimal
+build has 8 KB, to give 1024 words to the NICE stack in the 24K words
+(2026-11-21). It allowed 41 plies of search, where the engine allows
+63. The peer is now built with MINIFLAGS, as the minimal build.
+
+- `make size`: the peer needs 39116 words of the 57306, where 38092,
+  and fits by 18190. Its program ends at 38802 words, so about 18500
+  are there for the NICE stack: the 63 plies at 25 words a ply need
+  1575. The table of 8192 entries alone had given them that room.
+- The wasm stack holds the book's move lists, 3104 bytes at most, and
+  a search to 63 plies about 1120 bytes. In 4 KB they had 992 bytes
+  to spare, in 8 KB 5088. An overflow of it is not caught on NICE.
+
 ## 2026-12-28: A transposition table of 8192 entries on the Nexys4DDR (#34)
 
 The minimal build and the peer had `TT_BITS=8`, 256 entries, for the
