@@ -13,6 +13,33 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
+## V1.6 (not released)
+
+**The tablebase**
+
+- At level 5, or strength 5 under a time control, the MEGA65 builds ask
+  the tablebase of lichess.org for the move once at most 7 pieces are
+  left and neither side may castle, and play it without a search
+  (#36). The windowed front end shows `Tablebase: win, DTZ 9` in place
+  of the search's line, and does not ponder on a move after which it
+  would ask. Y turns the tablebase off, and on again; it is on at
+  first.
+- The text front end has `tablebase on|off`, and the UCI option
+  `Tablebase`, both off at first, for full strength only.
+- It needs NiceMonMEGA65 V4.0.1 or later, whose HTTPS it uses, a
+  network that reaches the Internet, and the time of day. The board
+  gets its address and its DNS server from DHCP; without them, the
+  program asks DHCP itself, once. Under V4.0 the engine searches as
+  before.
+- A lookup takes about 2.4 seconds on the MEGA65 R6. Without an
+  answer the engine searches, the front end says why, and it does not
+  ask again for a minute. It does not ask with less than a minute on
+  its clock.
+- Each request sends the position to lichess.org.
+- `make tablebase-test`, in `make test`, tests the lookup on the host
+  and under NiceMonMEGA65's ROM in niceemu, and `make tablebase-live`
+  at Lichess itself.
+
 ## V1.5 (2026-12-20)
 
 The builds for NiceMonMEGA65 V4.0, with nice_cpu V4.0. The engine and
