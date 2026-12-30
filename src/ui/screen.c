@@ -28,6 +28,7 @@
  *   O               the opening book on or off (on at first)
  *   P               pondering on or off (on at first)
  *   Y               Lichess's tablebase on or off (below)
+ *   ?               a hint: a good move for you (below)
  *   Z               set up a position (below)
  *   W               the panel of the files (below)
  *   L               remote play: look for boards, and play the first
@@ -128,7 +129,7 @@
  * position after it, on the player's time. The search reads a key
  * every 1024 nodes, from a keyboard or a file alike, so a run from a
  * file is still the same every time. The keys that need the engine's
- * board (U, S, N, T, Z, Q, the end of the input) stop it, and in remote
+ * board (U, S, N, T, Z, W, ?, Q, the end of the input) stop it, and in remote
  * play L, X, and M, after which a hit would not be the engine's to go
  * on with; they then wait in ahead, and the expected move is taken
  * back. So does a move of
@@ -139,6 +140,15 @@
  * view, a copy taken before the search. There is no pondering after a
  * move of the book, when the principal variation has no second move,
  * or when the expected move ends the game, and none with P off.
+ *
+ * The hint of ? is the tablebase's move, with the tablebase on and the
+ * position one that it has; else a move of the book, with the book on;
+ * else that of a short search at full strength, whatever the level. It
+ * is for the player's side, and takes its time from the player's clock.
+ * Esc, or any key, ends the search with the move it has. A ponder stops
+ * for the hint, as the engine's board is needed, and starts again after
+ * it, below full strength with an empty transposition table, as the
+ * noise of the evaluation changes.
  *
  * The tablebase (tablebase.h): with it on, the engine asks Lichess's
  * tablebase for its move in a position of up to 7 pieces, on a board
@@ -376,6 +386,8 @@ static engine_info_t ponder_info;  // Of the last iteration of the ponder
 static int    have_ponder_info;
 static char   ponder_san[ENGINE_MAX_PV][ENGINE_SAN_MAX]; // Its PV in SAN
 static int    ponder_n_san;
+static int    hinting;             // The search is for the player's hint (?)
+static move_t hint_resume;         // The expected move of the ponder that ? stopped, or 0
 
 // What the engine thought about its last move.
 static engine_info_t info;
@@ -383,6 +395,7 @@ static char   info_san[ENGINE_MAX_PV][ENGINE_SAN_MAX]; // Its PV in SAN
 static int    info_n_san;           // The moves of the PV in info_san
 static int    have_info;           // 1 if info is set, 2 if the move was the
                                    // book's, 3 if the tablebase's
+static char   info_tablebase[25];  // What the tablebase said of it
 static int    thinking;
 
 // The clocks: for white [0] and black [1], the seconds taken, and the
@@ -883,7 +896,7 @@ static void draw_info(void)
     if (have_info == 2)
         fmt_str(p, "A move of the book.");
     if (have_info == 3)
-        fmt_str(fmt_str(p, "Tablebase: "), tablebase_text());
+        fmt_str(fmt_str(p, "Tablebase: "), info_tablebase);
     if (have_info == 1)
     {
         p = fmt_uint(fmt_str(p, "Depth "), (uint32_t) info.depth);
@@ -1071,7 +1084,7 @@ static void draw_all(void)
                   "Enter play  Esc cancel", "");
     else
         draw_help("Arrows+Enter or e2e4: move  Q quit", "U undo  S switch  R rotate  N new",
-                  "+/- level  T time  O book  P ponder", "Z set up  W files  Y tablebase");
+                  "+/- level  T time  O book  P ponder", "Z set up  W files  Y tablebase  ? hint");
 }
 
 /***************************************************************
@@ -1378,7 +1391,7 @@ static int stop_search(void)
         return 1;
     if (k != K_NONE && n_ahead < AHEAD)
         ahead[n_ahead++] = k;
-    return 0;
+    return hinting && k != K_NONE; // The player goes on
 }
 
 // Writes the moves of a principal variation in SAN to san, and
@@ -1410,6 +1423,11 @@ static int on_info(const engine_info_t *in)
         have_ponder_info = 1;
         return 0;
     }
+    if (hinting)
+    {
+        clock_tick();
+        return elapsed() >= soft_time;
+    }
     info = *in;
     info_n_san = pv_san(in, info_san);
     have_info = 1;
@@ -1438,10 +1456,10 @@ static void set_times(void)
     soft_time = hard_time / 2;
 }
 
-// Plays the move that the search found, and keeps the reply it
-// expects, the second move of its principal variation, to ponder on.
 static void remote_check(void);
 
+// Plays the move that the search found, and keeps the reply it
+// expects, the second move of its principal variation, to ponder on.
 static void engine_moved(move_t m)
 {
     thinking = 0;
@@ -1487,6 +1505,14 @@ static int ask_tablebase(void)
     return tablebase_ready();
 }
 
+// Says why the tablebase gave no move.
+static void no_tablebase(void)
+{
+    static char why[48];
+    fmt_str(fmt_str(why, "No tablebase: "), tablebase_text());
+    message = why;
+}
+
 static void think(void)
 {
     have_info = 0;
@@ -1508,12 +1534,11 @@ static void think(void)
         if (m)
         {
             have_info = 3;
+            fmt_str(info_tablebase, tablebase_text());
             engine_moved(m);
             return;
         }
-        static char why[48];
-        fmt_str(fmt_str(why, "No tablebase: "), tablebase_text());
-        message = why;
+        no_tablebase();
     }
     set_strength();
     set_times();
@@ -2481,6 +2506,88 @@ static void files_key(int k)
         f_top = f_sel - FILE_ROWS + 1;
 }
 
+// Shows m, a move of the engine's position, as the hint: "Hint: Nf3
+// (g1f3)", and after it, if it is not from a search, from.
+static void show_hint(move_t m, const char *from)
+{
+    char san[ENGINE_SAN_MAX], coord[8];
+    engine_move_to_san(m, san);
+    engine_move_to_str(m, coord);
+    char *p = fmt_str(fmt_str(msg_buf, "Hint: "), san);
+    p = fmt_str(fmt_str(fmt_str(p, " ("), coord), ")");
+    if (*from)
+        fmt_str(fmt_str(p, ", "), from);
+    message = msg_buf;
+}
+
+// The move of a short search at full strength, a third of the time of
+// level 3, or less when little is left on the player's clock.
+static move_t hint_search(void)
+{
+    engine_set_noise(0, game_seed);
+    clock_tick();
+    start_time = clock_ms(clock_side);
+    hard_time = platform_move_time() / (platform_clock_second() / 1000) / 3;
+    if (control)
+    {
+        uint32_t t = engine_time_share(ms_left(view.side), controls[control].inc * 1000, 0);
+        if (t < hard_time)
+            hard_time = t ? t : 1;
+    }
+    soft_time = hard_time / 2;
+    hinting = 1;
+    engine_limits_t limits = {0, 0, stop_search};
+    move_t m = engine_search(&limits, on_info);
+    hinting = 0;
+    return m;
+}
+
+// ?: a hint for the player, from the tablebase, the book, or a search
+// (see the top). The engine's board is at the player's position.
+static void key_hint(void)
+{
+    move_t resume = hint_resume;
+    hint_resume = 0;
+    if (r_game)
+    {
+        message = "Not in remote play.";
+        return;
+    }
+    if (!players_turn())
+    {
+        message = "It is not your move.";
+        return;
+    }
+    message = "Looking for a hint...";
+    draw_all();
+    move_t m = 0;
+    const char *from = "";
+    if (ask_tablebase())
+    {
+        m = tablebase_move();
+        from = m ? tablebase_text() : "";
+        if (!m)
+        {
+            no_tablebase(); // Shown during the search
+            draw_input();
+        }
+    }
+    if (!m && book && !set_up)
+    {
+        m = engine_book_move();
+        from = m ? "book" : "";
+    }
+    if (!m)
+        m = hint_search();
+    clock_tick();
+    if (flagged)
+        message = "";
+    else if (m)
+        show_hint(m, from);
+    if (resume && !flagged)
+        expected = resume; // The main loop ponders on it again
+}
+
 // Handles a key. Returns 0 to quit.
 static int handle_key(int k)
 {
@@ -2523,6 +2630,11 @@ static int handle_key(int k)
     else if (pondering && (k == 'q' || k == 'u' || k == 'n' || k == 's' || k == 't'
                            || k == 'l' || k == 'x' || k == 'z' || k == 'w' || (k == 'm' && r_game)))
         ponder_stop = 1; // After the search, from ahead
+    else if (pondering && k == '?' && !r_game)
+    {
+        ponder_stop = 1; // As above, and then the ponder starts again
+        hint_resume = expected;
+    }
     else switch (k)
     {
         case 'q':
@@ -2596,6 +2708,7 @@ static int handle_key(int k)
             tablebase = !tablebase;
             message = tablebase ? "Tablebase on." : "Tablebase off.";
             break;
+        case '?': key_hint(); break;
         case 'z': start_edit(); break;
         case 'w': open_files(); break;
         default: break;

@@ -89,6 +89,7 @@ The other keys are on the screen:
 - O: the opening book on or off.
 - P: pondering on or off.
 - Y: Lichess's tablebase on or off, at any level (The tablebase, below).
+- ?: a hint, a good move for you (below).
 - Z: set up a position (Setting up a position, below).
 - W: save the position or the game, or load one (Positions and games in
   files, below).
@@ -164,6 +165,20 @@ engine's time counted from your move, so it sees deeper. If you play
 another, it starts again. Pondering is on at first, at every level and
 strength, and P turns it off. The ratings above were measured without
 it; on the host, pondering was worth about 60 Elo at 10+0.1 (LOG.md).
+
+`?` shows a hint, a good move for you, such as `Hint: Nf3 (g1f3)`. It
+comes from the first of these that has one:
+
+1. The tablebase, if it is on (below), with the result for you:
+   `Hint: Kd2 (e1d2), win, DTZ 9`. This sends your position to
+   lichess.org, as the engine's own lookups do.
+2. The opening book, if it is on: `Hint: e4 (e2e4), book`. As the
+   engine's moves of the book, it is picked at random.
+3. A search of up to 1.7 seconds, at full strength at any level. A key
+   ends it early.
+
+The time it takes is on your clock. If the engine ponders, it stops for
+the hint and starts again after it. There are no hints in remote play.
 
 The engine avoids a draw at a small cost: a repetition, the 50-move
 rule, or stalemate counts as a quarter of a pawn against it. It still

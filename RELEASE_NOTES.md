@@ -35,6 +35,8 @@ engine that avoids draws.
   time control, and off below. A new game keeps the choice, and a new
   level, strength, or time control sets it as at first. The row of
   pondering shows it.
+- ? shows a hint, a good move for you: from the tablebase, if it is on,
+  else from the opening book, else from a short search at full strength.
 
 **The engine**
 
