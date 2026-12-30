@@ -84,12 +84,12 @@ if [ "$kind" = board-screen ]; then
     # they decide are left out as well: the moves, the FEN, the move list,
     # and the board's squares, the segments whose background is not the
     # panel's (0;0;0, PANEL in src/ui/screen.c). The screen is read
-    # before the input ends, when the engine may ponder (row 5 "Ponder
-    # on: thinking on your time"); in niceemu the end of the input has
+    # before the input ends, when the engine may ponder (row 5
+    # "Pondering on your time"); in niceemu the end of the input has
     # stopped it, so the row is compared as "Ponder on".
     p=$(printf '\001') e=$(printf '\033')
     squares="/^|/{s/$e\[48;2;0;0;0;/$p/g; s/$e\[48;2;[0-9;]*m[^$e$p]*//g; s/$p/$e[48;2;0;0;0;/g}"
-    timed="/mDepth [0-9]*  Score /d; /m PV /d; /^move /d; /^fen /d; $squares; /m[0-9][0-9]*\. /d; s/Ponder on: thinking on your time/Ponder on/"
+    timed="/mDepth [0-9]*  Score /d; /m PV /d; /^move /d; /^fen /d; $squares; /m[0-9][0-9]*\. /d; s/Pondering on your time/Ponder on/"
     expected=$dir/$name.expected
     sed "$timed" tests/$check.expected > $expected
     sed -i "$timed" $out

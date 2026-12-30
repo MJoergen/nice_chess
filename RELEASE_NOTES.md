@@ -15,6 +15,9 @@ checked on.
 
 ## V1.7 (not released)
 
+New colors, a sound for each move, the tablebase at any level, and an
+engine that avoids draws.
+
 **What it needs**
 
 - The same as V1.6. The sound needs nothing more: a machine without a
@@ -26,6 +29,11 @@ checked on.
   light yellow on black, a darker board, and both sides' pieces filled,
   white's in light yellow and black's in black.
 - Each move sounds as a wooden piece put on the board.
+- Y turns the tablebase on or off at any level, where it was asked at
+  level 5 alone. It is on at first at level 5, or strength 5 under a
+  time control, and off below. A new game keeps the choice, and a new
+  level, strength, or time control sets it as at first. The row of
+  pondering shows it.
 
 **The engine**
 

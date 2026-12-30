@@ -27,7 +27,7 @@
  *   T               the next time control, and a new game
  *   O               the opening book on or off (on at first)
  *   P               pondering on or off (on at first)
- *   Y               Lichess's tablebase on or off (on at first, below)
+ *   Y               Lichess's tablebase on or off (below)
  *   Z               set up a position (below)
  *   W               the panel of the files (below)
  *   L               remote play: look for boards, and play the first
@@ -140,12 +140,14 @@
  * move of the book, when the principal variation has no second move,
  * or when the expected move ends the game, and none with P off.
  *
- * The tablebase (tablebase.h): at level 5, or strength 5 under a time
- * control, the engine asks Lichess's tablebase for its move in a
- * position of up to 7 pieces, on a board with HTTPS and a network, and
- * plays it with no search. When it gets none, the reason is shown, and
- * the engine searches. Below 5 it is not asked, as its perfect play
- * would undo the weakness of the level. With less than a minute on the
+ * The tablebase (tablebase.h): with it on, the engine asks Lichess's
+ * tablebase for its move in a position of up to 7 pieces, on a board
+ * with HTTPS and a network, and plays it with no search. When it gets none, the reason is shown, and
+ * the engine searches. It is on at first at level 5, or strength 5
+ * under a time control, and off below, as its perfect play would undo
+ * the weakness of the level. Y changes that at any level. A new game
+ * keeps the player's choice, and +, -, and T, which change the level,
+ * set it as at first. With less than a minute on the
  * engine's clock it is not asked either. There is no pondering on a
  * move after which it would be asked.
  *
@@ -267,7 +269,7 @@ static const uint8_t level_den[5] = {9, 3, 1, 1, 1};
 static const int16_t level_noise[5] = {800, 600, 320, 170, 0};
 static int    level = 1;
 static int    book = 1;            // The engine plays from its opening book
-static int    tablebase = 1;       // And from the tablebase, at level or strength 5
+static int    tablebase;           // And from the tablebase (tablebase_default)
 
 // The time controls: a base time and an increment, in seconds. The
 // first is none: the clocks count up, and the levels apply.
@@ -751,8 +753,10 @@ static void draw_status(void)
 
 static void draw_ponder(void)
 {
-    draw_line(ROW_PONDER, COLOR(PANEL, DIM), !ponder_on ? "Ponder off"
-              : pondering ? "Ponder on: thinking on your time" : "Ponder on");
+    char buf[48];
+    fmt_str(fmt_str(buf, !ponder_on ? "Ponder off" : pondering ? "Pondering on your time" : "Ponder on"),
+            tablebase ? ", tablebase on" : ", tablebase off");
+    draw_line(ROW_PONDER, COLOR(PANEL, DIM), buf);
 }
 
 static void draw_level(void)
@@ -1370,11 +1374,18 @@ static void set_strength(void)
         engine_set_noise(level_noise[level - 1], game_seed);
 }
 
+// The tablebase as the level has it: on at level 5, or strength 5 under
+// a time control. At the start, and after a change of the level.
+static void tablebase_default(void)
+{
+    tablebase = control ? strength == ENGINE_STRENGTH_MAX : level == 5;
+}
+
 // Whether to ask the tablebase for the move of the engine's position,
 // which is the engine's to make.
 static int ask_tablebase(void)
 {
-    if (!tablebase || (control ? strength < ENGINE_STRENGTH_MAX : level < 5))
+    if (!tablebase)
         return 0;
     if (control)
     {
@@ -2462,6 +2473,7 @@ static int handle_key(int k)
             }
             r_game = 0;
             control = (control + 1) % N_CONTROLS;
+            tablebase_default();
             new_game();
             break;
         case 'l': key_net(); break;
@@ -2479,17 +2491,19 @@ static int handle_key(int k)
             break;
         case '+':
         case '-':
-            if (control)
-                strength += k == '+' ? strength < ENGINE_STRENGTH_MAX : -(strength > 1);
-            else
-                level += k == '+' ? level < 5 : -(level > 1);
+        {
+            int *n = control ? &strength : &level; // Each from 1 to 5
+            int d = k == '+' ? *n < 5 : -(*n > 1);
+            *n += d;
+            if (d)
+                tablebase_default();
             break;
+        }
         case 'o': book = !book; break;
         case 'p': ponder_on = !ponder_on; break;
         case 'y':
             tablebase = !tablebase;
-            message = !tablebase ? "Tablebase off."
-                    : control ? "Tablebase on, at strength 5." : "Tablebase on, at level 5.";
+            message = tablebase ? "Tablebase on." : "Tablebase off.";
             break;
         case 'z': start_edit(); break;
         case 'w': open_files(); break;
@@ -2504,6 +2518,7 @@ int main(void)
     cur_file = 4;
     cur_rank = 1;
     live = platform_on_board();
+    tablebase_default();
     engine_book_seed(platform_seed());
     font_init();
     clear_below();

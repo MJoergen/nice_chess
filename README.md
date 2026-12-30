@@ -88,7 +88,7 @@ The other keys are on the screen:
 - T: the next time control, and a new game.
 - O: the opening book on or off.
 - P: pondering on or off.
-- Y: Lichess's tablebase on or off (The tablebase, below).
+- Y: Lichess's tablebase on or off, at any level (The tablebase, below).
 - Z: set up a position (Setting up a position, below).
 - W: save the position or the game, or load one (Positions and games in
   files, below).
@@ -174,7 +174,7 @@ audio outputs and in niceemu's window.
 
 ### The tablebase
 
-At level 5, or strength 5 under a time control, the engine asks the
+With the tablebase on, the engine asks the
 [tablebase of lichess.org](https://github.com/lichess-org/lila-tablebase)
 for its move once at most 7 pieces are left, kings and pawns included,
 and neither side may castle. The tablebase knows the best move of every
@@ -200,9 +200,14 @@ again for a minute. It does not ask with less than a minute on its
 clock, and it does not ponder on a move after which it would ask.
 
 Each request sends the position to lichess.org, and nothing about you
-or the board beyond its address on the Internet. The tablebase is on
-at first. Y turns it off, as for a game where such help is not
-allowed.
+or the board beyond its address on the Internet.
+
+The tablebase is on at first at level 5, or strength 5 under a time
+control, and off below, as its perfect play would undo the weakness of
+the level. Y turns it on or off at any level: off, as for a game where
+such help is not allowed. The screen shows which it is. A new game
+keeps your choice. A change of the level or the strength by + or −, or
+of the time control by T, sets it as at first for the new level.
 
 ### Setting up a position
 
