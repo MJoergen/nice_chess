@@ -14,9 +14,11 @@
  * history: how often, and how deep, the same piece to the same
  * square has cut a node before.
  *
- * Draws by repetition and by the 50-move rule are scored 0 inside
- * the tree. A position that has come up once before counts as a
- * draw there, as a repetition is in the hands of either side.
+ * Draws by repetition and by the 50-move rule, and stalemates, are
+ * scored inside the tree as -contempt for the side to move at the
+ * root (engine_set_contempt), and contempt for the other. A position
+ * that has come up once before counts as a draw there, as a
+ * repetition is in the hands of either side.
  *
  * Copyright (c) 2026 Michael Jørgensen. MIT license (see LICENSE).
  ***************************************************************/
@@ -73,6 +75,9 @@ static int32_t pv_length[ENGINE_MAX_PLY];
 static engine_limits_t limits;
 static uint32_t nodes;
 static int      stopped;
+
+static int      contempt = ENGINE_CONTEMPT; // What a draw costs, in centipawns
+static int      root_side;                  // The side that it costs
 
 // The strengths below full: the noise in the evaluation, in
 // centipawns, and the divisor of the time or the nodes of a search,
@@ -212,6 +217,15 @@ static int is_draw(void)
 } // end of is_draw
 
 /***************************************************************
+ * draw_value
+ * The value of a draw, from the point of view of the side to move.
+ ***************************************************************/
+static int draw_value(void)
+{
+    return pos.side == root_side ? -contempt : contempt;
+} // end of draw_value
+
+/***************************************************************
  * has_pieces
  * True if the side to move has a piece other than its king and
  * pawns. Without one, zugzwang is common, and the null move is
@@ -287,7 +301,7 @@ static int quiescence(int alpha, int beta, int ply)
  * Searches the position to depth ply, ply plies from the root, and
  * returns its value, from the point of view of the side to move:
  * -(ENGINE_MATE - ply) if it is mated, so that a nearer mate counts
- * more, and 0 if it is stalemated or a draw.
+ * more, and draw_value if it is stalemated or a draw.
  ***************************************************************/
 static int search(int alpha, int beta, int depth, int ply)
 {
@@ -301,7 +315,7 @@ static int search(int alpha, int beta, int depth, int ply)
     if (count_node())
         return 0;
     if (is_draw())
-        return 0;
+        return draw_value();
     if (ply >= ENGINE_MAX_PLY - 1 || !move_stack_room())
         return evaluate();
 
@@ -410,7 +424,7 @@ static int search(int alpha, int beta, int depth, int ply)
         return 0;
 
     if (best_move == 0)
-        return in_check ? -(ENGINE_MATE - ply) : 0;
+        return in_check ? -(ENGINE_MATE - ply) : draw_value();
 
     tt_store(depth, best,
              best <= alpha0 ? TT_UPPER : best >= beta ? TT_LOWER : TT_EXACT,
@@ -434,6 +448,7 @@ move_t engine_search(const engine_limits_t *lim, engine_info_fn info)
     limits   = *lim;
     nodes    = 0;
     stopped  = 0;
+    root_side = pos.side;
     for (int i = 0; i < ENGINE_MAX_PLY; ++i)
         killers[i][0] = killers[i][1] = 0;
     shift_history(31);
@@ -554,6 +569,17 @@ void engine_set_noise(int amplitude, uint32_t seed)
     strength = ENGINE_STRENGTH_MAX;
     set_noise(amplitude > 0 ? amplitude : 0, seed);
 } // end of engine_set_noise
+
+void engine_set_contempt(int centipawns)
+{
+    if (centipawns < 0)
+        centipawns = 0;
+    if (centipawns > ENGINE_CONTEMPT_MAX)
+        centipawns = ENGINE_CONTEMPT_MAX;
+    if (centipawns != contempt)
+        tt_clear();
+    contempt = centipawns;
+} // end of engine_set_contempt
 
 uint32_t engine_strength_share(uint32_t budget)
 {

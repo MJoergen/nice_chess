@@ -13,6 +13,18 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
+## V1.7 (not released)
+
+**What it needs**
+
+- The same as V1.6.
+
+**The engine**
+
+- It avoids a draw at a small cost: a draw counts as 25 centipawns
+  against it. The new UCI option `Contempt`, 0 to 100, changes that,
+  and 0 is as in V1.6.
+
 ## V1.6 (2026-12-28)
 
 Positions and games in files, a setup of a position, the moves in

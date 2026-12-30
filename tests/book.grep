@@ -3,3 +3,4 @@
 ^info string
 ^option
 ^Illegal
+^info depth 4 score cp .* pv h5e8

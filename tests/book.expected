@@ -10,8 +10,13 @@ option name Tablebase type check default false
 option name Ponder type check default false
 option name Strength type spin default 5 min 1 max 5
 option name Noise type spin default 0 min 0 max 1000
+option name Contempt type spin default 25 min 0 max 100
 info string book move
 bestmove c5d4
 bestmove c5d4
 bestmove h1h2
+info depth 4 score cp -25 nodes 745 pv h5e8 g8h7 e8h5 h7g8
+bestmove h5e8 ponder g8h7
+info depth 4 score cp 0 nodes 745 pv h5e8 g8h7 e8h5 h7g8
+bestmove h5e8 ponder g8h7
 exit 0

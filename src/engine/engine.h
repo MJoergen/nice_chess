@@ -216,6 +216,18 @@ uint32_t engine_strength_share(uint32_t budget);
 // The levels of the windowed front end use it. 0 is no noise.
 void engine_set_noise(int amplitude, uint32_t seed);
 
+// Sets the contempt: what a draw costs the side to move at the root of
+// a search, in centipawns, 0 to ENGINE_CONTEMPT_MAX. The engine then
+// avoids a draw in an equal position, and still takes one when it is
+// further behind. ENGINE_CONTEMPT is the default, and 0 scores a draw
+// as equal. Clears the transposition table when the contempt changes.
+// The table is not cleared when the side at the root changes, as where
+// one engine plays both sides: a value that comes from a draw deeper in
+// the tree may then be that of the other side, until it is replaced.
+#define ENGINE_CONTEMPT     25
+#define ENGINE_CONTEMPT_MAX 100
+void engine_set_contempt(int centipawns);
+
 // The time to take for a move, under a clock with left on it, inc
 // added after each move, and movestogo moves to the next time control
 // (0 if none): a share of the time left, and most of the increment,

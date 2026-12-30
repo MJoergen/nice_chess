@@ -53,7 +53,8 @@
  *
  * After uci, the commands are those of the UCI protocol: uci,
  * isready, ucinewgame, position, go, setoption, and quit. The
- * options are OwnBook, the book, false at first; Tablebase, the
+ * options are Contempt, what a draw costs the engine, in centipawns
+ * (engine_set_contempt); OwnBook, the book, false at first; Tablebase, the
  * tablebase, false at first; Strength, 1 to 5,
  * 5 at first (engine_set_strength): below 5, go gets a share of its
  * time and of its nodes, but all of its depth; and Noise, 0 to 1000,
@@ -413,7 +414,7 @@ static void set_strength(void)
 }
 
 // UCI: setoption name OwnBook or Tablebase value true|false, or name
-// Strength or Noise value N
+// Strength, Noise, or Contempt value N
 static void do_setoption(char *args)
 {
     if (strcmp(next_word(&args), "name"))
@@ -444,6 +445,8 @@ static void do_setoption(char *args)
             noise = 1000;
         set_strength();
     }
+    else if (!strcmp(name, "Contempt"))
+        engine_set_contempt(atoi(value));
 }
 
 static void new_game(void)
@@ -1146,7 +1149,9 @@ int main(void)
                    "option name Tablebase type check default false\n"
                    "option name Ponder type check default false\n"
                    "option name Strength type spin default 5 min 1 max 5\n"
-                   "option name Noise type spin default 0 min 0 max 1000\nuciok\n", nice_chess_version);
+                   "option name Noise type spin default 0 min 0 max 1000\n"
+                   "option name Contempt type spin default %d min 0 max %d\nuciok\n",
+                   nice_chess_version, ENGINE_CONTEMPT, ENGINE_CONTEMPT_MAX);
             fflush(stdout);
         }
         else if (!strcmp(cmd, "isready"))

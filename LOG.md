@@ -2,6 +2,26 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-30: Contempt
+
+A draw in the search was worth 0. It is now worth -25 centipawns for
+the side to move at the root, as in chess.bas, and 25 for the other
+(`engine_set_contempt`).
+
+- The host build at 10000 nodes a move, by cutechess-cli, 1000 games
+  from 500 openings of 8moves_v3.pgn, each with both colors: contempt
+  25 against 0 is +427 -411 =162, 5.6 Elo, within the error of about 20.
+  With 0 against 0, on the same openings, it is +396 -396 =208. So
+  the draws are 16.2% instead of 20.8%, at no loss that the match shows.
+- The matesuite and the search suite give the same results as before.
+- The transposition table keeps its entries when the side at the root
+  changes. An entry from a draw deeper in the tree then has the value
+  of the other side. Keys of their own for each side would avoid that,
+  but the two sides of a game in one process then share no entries: the
+  matesuite at 1000 nodes mated in 5 of 9 positions, where 9, and in 6 of
+  9 with contempt 0. Where the engine plays one side, as in the front
+  ends, both are the same, so the table is shared.
+
 ## 2026-12-28: -O 2 for the Nexys4DDR's builds (#34)
 
 The minimal build and the peer were optimized for size (`-O z`), for

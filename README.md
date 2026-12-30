@@ -165,6 +165,10 @@ another, it starts again. Pondering is on at first, at every level and
 strength, and P turns it off. The ratings above were measured without
 it; on the host, pondering was worth about 60 Elo at 10+0.1 (LOG.md).
 
+The engine avoids a draw at a small cost: a repetition, the 50-move
+rule, or stalemate counts as a quarter of a pawn against it. It still
+takes a draw when it is further behind than that.
+
 ### The tablebase
 
 At level 5, or strength 5 under a time control, the engine asks the
@@ -384,7 +388,9 @@ is off at first. The board's text front end has the option `Tablebase`
 too, off at first; the host's has it, but no HTTPS to use it with. Its option `Strength`, 1 to 5, is the strength of the
 windowed front end; it is 5 at first. Its option `Noise`, 0 to 1000,
 is the noise of a level in centipawns; it is 0 at first, and counts
-only at strength 5. It ponders: `go ponder` thinks on
+only at strength 5. Its option `Contempt`, 0 to 100, is what a draw
+costs the engine, in centipawns; it is 25 at first, and 0 scores a draw
+as equal, as for an analysis. It ponders: `go ponder` thinks on
 the opponent's time, on the reply that its `bestmove ... ponder M`
 named.
 

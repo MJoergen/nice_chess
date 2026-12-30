@@ -19,7 +19,8 @@
     and a mop-up term against a bare king.
   - `search.c`: the search, by iterative deepening, with a principal
     variation search, null-move pruning, late move reductions,
-    quiescence, and move ordering with a history table.
+    quiescence, and move ordering with a history table. A draw costs
+    the side at the root the contempt (`engine_set_contempt`).
   - `tt.c`: the transposition table.
   - `perft.c`: perft.
   - `game.c`: the game as the front ends see it: its moves since its
