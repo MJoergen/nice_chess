@@ -28,7 +28,8 @@ engine that avoids draws.
 - The colors are those of `chess.bas`, of NiceMonMEGA65's examples:
   light yellow on black, a darker board, and both sides' pieces filled,
   white's in light yellow and black's in black.
-- Each move sounds as a wooden piece put on the board.
+- Each move sounds as a wooden piece put on the board, and the end of a
+  game as a short fanfare.
 - Y turns the tablebase on or off at any level, where it was asked at
   level 5 alone. It is on at first at level 5, or strength 5 under a
   time control, and off below. A new game keeps the choice, and a new

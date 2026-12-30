@@ -152,7 +152,8 @@
  * move after which it would be asked.
  *
  * Each move sounds as a piece put on a wooden board, by the sample
- * player (nice_cpu's DEVICES.md §12.7), if the machine has one.
+ * player (nice_cpu's DEVICES.md §12.7), if the machine has one, and
+ * the end of the game as a short fanfare.
  *
  * This front end is for NICE only. It does not use printf.
  *
@@ -526,6 +527,92 @@ static void move_sound(void)
 }
 
 /***************************************************************
+ * The fanfare at the end of a game
+ *
+ * Six chords of three voices, 1.4 s. The player's FIFO holds a quarter
+ * of a second, so fanfare_poll, which wait_key calls while it waits for
+ * a key, fills it again as it empties.
+ ***************************************************************/
+// One period of the voice, of six harmonics
+static const int16_t brass[64] =
+{
+        0,  2576,  4817,  6455,  7349,  7500,  7039,  6184,
+     5183,  4249,  3521,  3045,  2784,  2651,  2546,  2394,
+     2167,  1883,  1594,  1356,  1208,  1155,  1169,  1196,
+     1182,  1090,   915,   682,   439,   232,    93,    24,
+        0,   -24,   -93,  -232,  -439,  -682,  -915, -1090,
+    -1182, -1196, -1169, -1155, -1208, -1356, -1594, -1883,
+    -2167, -2394, -2546, -2651, -2784, -3045, -3521, -4249,
+    -5183, -6184, -7039, -7500, -7349, -6455, -4817, -2576,
+};
+
+// The samples of a chord, and what its voices add to their phases, of
+// 24 bits, for each.
+static const struct { int32_t len; uint32_t step[3]; } fanfare[] =
+{
+    { 1760, {411042, 411042, 274339}}, // G4 G4 C4
+    { 1760, {548667, 411042, 345642}}, // C5 G4 E4
+    { 1760, {691284, 548667, 411042}}, // E5 C5 G4
+    { 4480, {822073, 691284, 548667}}, // G5 E5 C5
+    { 1760, {691284, 548667, 411042}}, // E5 C5 G4
+    {11200, {822073, 691284, 548667}}, // G5 E5 C5
+};
+#define N_FANFARE ((int) (sizeof fanfare / sizeof fanfare[0]))
+static int      fan_note = N_FANFARE; // The chord that sounds; N_FANFARE: none
+static int32_t  fan_at;               // The samples of it written
+static uint32_t fan_phase[3];
+
+static void fanfare_poll(void)
+{
+    if (fan_note >= N_FANFARE)
+        return;
+    int room = 4096 - (int) (nice_peek(PCM_STATUS) & 0x1FFF);
+    for (; room > 0 && fan_note < N_FANFARE; --room)
+    {
+        // Each chord rises in 8 ms, falls to half, and ends in 16 ms.
+        int32_t len = fanfare[fan_note].len, left = len - fan_at;
+        int32_t env = 256 - fan_at * 128 / len;
+        if (fan_at < 128)
+            env = env * fan_at >> 7;
+        if (left < 256)
+            env = env * left >> 8;
+        int32_t out = 0;
+        for (int k = 0; k < 3; ++k)
+        {
+            uint32_t ph = fan_phase[k] += fanfare[fan_note].step[k];
+            int32_t y0 = brass[ph >> 18 & 63], y1 = brass[((ph >> 18) + 1) & 63];
+            out += y0 + ((y1 - y0) * (int32_t) (ph >> 10 & 255) >> 8);
+        }
+        out = out * env >> 8;
+        nice_poke(PCM_DATA, (uint32_t) out << 16 | (uint16_t) out);
+        if (++fan_at == len)
+        {
+            fan_at = 0;
+            ++fan_note;
+        }
+    }
+    nice_poke(PCM_RATE, SOUND_RATE);
+}
+
+// It sounds after the sound of the last move.
+static void fanfare_start(void)
+{
+    if (!has_sound())
+        return;
+    fan_note = 0;
+    fan_at = 0;
+    fanfare_poll();
+}
+
+// A new game, or a move taken back, ends it.
+static void fanfare_stop(void)
+{
+    if (fan_note < N_FANFARE)
+        nice_poke(PCM_STATUS, 0x80000000u); // Empties the FIFO
+    fan_note = N_FANFARE;
+}
+
+/***************************************************************
  * The board
  ***************************************************************/
 static int sq_index(int file, int rank) { return file + 8 * rank; }
@@ -713,6 +800,8 @@ static void clock_switch(void)
     clock_tick();
     clock_side = view.side < 0;
     clock_on = game_result() == ENGINE_PLAYING && !editing;
+    if (game_result() == ENGINE_PLAYING)
+        fanfare_stop();
 }
 
 static const char *status_text(int result)
@@ -1082,6 +1171,7 @@ static int wait_key(void)
     while ((k = poll_key()) == K_NONE && flagged == was)
     {
         clock_tick();
+        fanfare_poll();
         if (remote_service(0))
             return K_NONE;
     }
@@ -1116,6 +1206,7 @@ static void log_result(void)
     console_print(status_text(game_result()));
     console_putc('\n');
     autosave();
+    fanfare_start(); // After the card, which could hold up fanfare_poll
 }
 
 static void ponder_hit(void);
