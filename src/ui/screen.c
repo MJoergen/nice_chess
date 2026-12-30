@@ -149,6 +149,9 @@
  * engine's clock it is not asked either. There is no pondering on a
  * move after which it would be asked.
  *
+ * Each move sounds as a piece put on a wooden board, by the sample
+ * player (nice_cpu's DEVICES.md §12.7), if the machine has one.
+ *
  * This front end is for NICE only. It does not use printf.
  *
  * Copyright (c) 2026 Michael Jørgensen. MIT license (see LICENSE).
@@ -461,6 +464,63 @@ static void font_init(void)
         for (unsigned r = 0; r < 32; ++r)
             nice_poke(FONT_RAM + 32 * (GLYPH_PIECES + g) + r, piece_glyphs[g][r]);
     nice_poke(FONT_BASE, FONT_RAM);
+}
+
+/***************************************************************
+ * The sound of a move
+ *
+ * A piece put on a wooden board: a click of noise, which rings three
+ * damped resonators, y[n] = a y[n-1] - b y[n-2], for the thud of the
+ * board and the knock of the piece. The samples are computed as they go
+ * into the sample player's FIFO, some 3 ms, and nothing waits for them.
+ * The monitor resets the player when the program ends.
+ ***************************************************************/
+#define OPM_STATUS 0xFFFFFF09u
+#define PCM_DATA   0xFFFFFF0Au
+#define PCM_RATE   0xFFFFFF0Bu
+#define PCM_STATUS 0xFFFFFF0Cu
+#define SOUND_RATE 16000
+#define SOUND_LEN  1200            // The samples of the sound, 75 ms
+#define SOUND_GAP  800             // The silence after it, 50 ms
+
+// A machine may have no sound; then these words are not the sound's.
+static int has_sound(void)
+{
+    return (unsigned) nice_peek(OPM_STATUS) >> 16 == 0x2151 && nice_peek(PCM_STATUS) != 0;
+}
+
+// The FIFO has room for the sound twice, so that a move of the book
+// right after the player's sounds after it.
+static void move_sound(void)
+{
+    if (!has_sound() || (nice_peek(PCM_STATUS) & 0x1FFF) + SOUND_LEN + SOUND_GAP > 4096)
+        return;
+    // 340, 910, and 2100 Hz, which fall by e in 14, 8, and 3 ms, in 1/16384.
+    static const int32_t a[3] = {32332, 30459, 21784}, b[3] = {16238, 16130, 15715};
+    int32_t y1[3] = {0, 0, 0}, y2[3] = {0, 0, 0};
+    uint32_t noise = 1;
+    for (int i = 0; i < SOUND_LEN + SOUND_GAP; ++i)
+    {
+        int32_t out = 0;
+        if (i < SOUND_LEN)
+        {
+            int32_t in = 0;
+            if (i < 24)
+            {
+                noise = noise * 1664525u + 1013904223u;
+                in = (int32_t) noise >> 20; // -2048 to 2047
+            }
+            for (int k = 0; k < 3; ++k)
+            {
+                int32_t y = ((a[k] * y1[k] - b[k] * y2[k]) >> 14) + in;
+                y2[k] = y1[k];
+                y1[k] = y;
+                out += y;
+            }
+        }
+        nice_poke(PCM_DATA, (uint32_t) out << 16 | (uint16_t) out);
+    }
+    nice_poke(PCM_RATE, SOUND_RATE);
 }
 
 /***************************************************************
@@ -1095,6 +1155,7 @@ static void play(move_t m)
     record_clock(side);
     snapshot(&view);
     log_move(m);
+    move_sound();
     if (game_result() != ENGINE_PLAYING)
         log_result();
     remote_moved(side ? -1 : 1, m);
@@ -1370,6 +1431,7 @@ static void ponder_hit(void)
     clock_bonus[view.side < 0] += controls[control].inc;
     record_clock(view.side < 0);
     log_move(expected);
+    move_sound();
     view = view_next;
     clock_switch();
     pondering = 0;

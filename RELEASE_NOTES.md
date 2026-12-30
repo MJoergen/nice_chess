@@ -17,13 +17,15 @@ checked on.
 
 **What it needs**
 
-- The same as V1.6.
+- The same as V1.6. The sound needs nothing more: a machine without a
+  sample player plays without it.
 
 **The windowed front end**
 
 - The colors are those of `chess.bas`, of NiceMonMEGA65's examples:
   light yellow on black, a darker board, and both sides' pieces filled,
   white's in light yellow and black's in black.
+- Each move sounds as a wooden piece put on the board.
 
 **The engine**
 

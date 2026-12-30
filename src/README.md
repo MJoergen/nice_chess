@@ -96,6 +96,8 @@
   §1.8). Each piece is 3x3 glyphs, the same for both sides, in the
   color of its side. `ui/pieces.h` has the glyphs, which
   `tools/mkpieces.py` draws (`make pieces`).
+  It computes the sound of a move, and writes it to the sample player
+  (DEVICES.md §12.7).
   It ponders on the player's time: the search of the position after
   the move it expects reads the keys, and draws from a copy of the
   position, as the engine's board is then in the search.

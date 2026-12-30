@@ -169,6 +169,9 @@ The engine avoids a draw at a small cost: a repetition, the 50-move
 rule, or stalemate counts as a quarter of a pawn against it. It still
 takes a draw when it is further behind than that.
 
+Each move sounds as a wooden piece put on the board, on the MEGA65's
+audio outputs and in niceemu's window.
+
 ### The tablebase
 
 At level 5, or strength 5 under a time control, the engine asks the
