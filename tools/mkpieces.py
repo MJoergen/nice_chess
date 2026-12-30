@@ -4,12 +4,12 @@
 Usage: mkpieces.py OUTPUT.h [--preview PNG]
 
 Each piece is 3x3 characters of 16x32 pixels, 48x96 pixels, drawn from
-polygons and ellipses at 8 times the size and scaled down. A white
-piece is its outline, and a black piece is filled, with the lines
-inside it left out; both are drawn in one color on the square's color.
-Writes pieces.h for src/ui/screen.c: the rows of the 108 glyphs, white
-then black, P N B R Q K, and each piece's cells row by row. --preview
-draws them on squares of the board's colors. Needs Pillow.
+polygons and ellipses at 8 times the size and scaled down. A piece is
+filled, with the lines inside it left out, and is drawn in the color of
+its side on the square's color.
+Writes pieces.h for src/ui/screen.c: the rows of the 54 glyphs, P N B R
+Q K, and each piece's cells row by row. --preview draws both sides on
+squares of the board's colors. Needs Pillow.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 W, H = 48, 96       # A piece: 3x3 characters of 16x32 pixels
 S = 8               # The scale at which it is drawn
-LINE = 2            # The width of an outline, in pixels
-GAP = 2             # The width of a line inside a black piece
+LINE = 2            # The width of the edge of a piece, in pixels
+GAP = 2             # The width of a line inside a piece
 
 # The parts of each piece, in pixels of 48x96, drawn in order, so a
 # later part covers an earlier one. ("poly", points), ("ellipse", box),
@@ -99,25 +99,21 @@ def down(im: Image.Image) -> Image.Image:
     return small.point(lambda v: 255 if v >= 128 else 0).convert("1")
 
 
-def draw(parts) -> tuple[Image.Image, Image.Image]:
-    """The white piece, outlines, and the black piece, filled."""
-    lines = Image.new("1", (W * S, H * S), 0)    # The outline of each part
-    gaps = Image.new("1", (W * S, H * S), 0)     # Thinner, for the black piece
+def draw(parts) -> Image.Image:
+    """The piece, filled but for the lines between its parts."""
+    gaps = Image.new("1", (W * S, H * S), 0)     # The edge of each part
     whole = Image.new("1", (W * S, H * S), 0)
     for kind, arg in parts:
         m = shape(kind, arg)
         whole = ImageChops.logical_or(whole, m)
         # The part covers what is under it, then draws its edge.
-        inner = erode(m, LINE * S)
-        lines = ImageChops.logical_and(lines, ImageChops.invert(m))
-        lines = ImageChops.logical_or(lines, ImageChops.logical_and(m, ImageChops.invert(inner)))
         thin = erode(m, GAP * S)
         gaps = ImageChops.logical_and(gaps, ImageChops.invert(m))
         gaps = ImageChops.logical_or(gaps, ImageChops.logical_and(m, ImageChops.invert(thin)))
-    # A black piece leaves out its lines inside, not its edge.
+    # The piece leaves out its lines inside, not its edge.
     inside = erode(whole, (LINE + 1) * S)
-    black = ImageChops.logical_and(whole, ImageChops.invert(ImageChops.logical_and(gaps, inside)))
-    return down(lines), down(black)
+    piece = ImageChops.logical_and(whole, ImageChops.invert(ImageChops.logical_and(gaps, inside)))
+    return down(piece)
 
 
 def glyphs(im: Image.Image) -> list[list[int]]:
@@ -146,19 +142,20 @@ def main() -> None:
     drawn = {p: draw(parts) for p, parts in PIECES.items()}
     with open(args.output, "w", encoding="ascii") as f:
         f.write("// The chess pieces as glyphs, from tools/mkpieces.py; do not edit.\n")
-        f.write("// White, then black; P N B R Q K; the 9 cells of each row by row;\n")
+        f.write("// P N B R Q K, for both sides; the 9 cells of each row by row;\n")
         f.write("// 32 rows of 16 pixels each, the leftmost in bit 15.\n")
-        f.write("static const uint16_t piece_glyphs[2 * 6 * 9][32] = {\n")
-        for side in range(2):
-            for p in "PNBRQK":
-                for i, rows in enumerate(glyphs(drawn[p][side])):
-                    f.write(f"    // {'wb'[side]}{p} {i}\n    {{")
-                    f.write(", ".join(f"0x{v:04x}" for v in rows))
-                    f.write("},\n")
+        f.write("static const uint16_t piece_glyphs[6 * 9][32] = {\n")
+        for p in "PNBRQK":
+            for i, rows in enumerate(glyphs(drawn[p])):
+                f.write(f"    // {p} {i}\n    {{")
+                f.write(", ".join(f"0x{v:04x}" for v in rows))
+                f.write("},\n")
         f.write("};\n")
 
     if args.preview:
-        light, dark, ink = (0xCC, 0xAA, 0x77), (0x88, 0x66, 0x33), (0x11, 0x11, 0x11)
+        # The colors of src/ui/screen.c
+        light, dark = (0xBB, 0x88, 0x55), (0x88, 0x55, 0x33)
+        inks = (0xFF, 0xEE, 0x99), (0x00, 0x00, 0x00)
         img = Image.new("RGB", (6 * 80, 4 * 96))
         for side in range(2):
             for i, p in enumerate("PNBRQK"):
@@ -167,11 +164,11 @@ def main() -> None:
                     ox = i * 80
                     bg = light if (i + bg_row) % 2 == 0 else dark
                     img.paste(bg, (ox, oy, ox + 80, oy + 96))
-                    m = drawn[p][side]
+                    m = drawn[p]
                     for y in range(H):
                         for x in range(W):
                             if m.getpixel((x, y)):
-                                img.putpixel((ox + 16 + x, oy + y), ink)
+                                img.putpixel((ox + 16 + x, oy + y), inks[side])
         img.save(args.preview)
 
 

@@ -19,6 +19,12 @@ checked on.
 
 - The same as V1.6.
 
+**The windowed front end**
+
+- The colors are those of `chess.bas`, of NiceMonMEGA65's examples:
+  light yellow on black, a darker board, and both sides' pieces filled,
+  white's in light yellow and black's in black.
+
 **The engine**
 
 - It avoids a draw at a small cost: a draw counts as 25 centipawns

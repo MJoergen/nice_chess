@@ -90,11 +90,11 @@
  * engine ponders on the other board's time, as on the player's.
  *
  * The pieces are glyphs of 3x3 characters, drawn by tools/mkpieces.py
- * (pieces.h): a white piece as its outline, and a black piece filled,
- * in one color on the square's. The program copies the character ROM
- * into the font RAM, with Spleen's letters, writes the pieces over the
- * codes 0x80 to 0xEB, and shows the font RAM (nice_cpu's DEVICES.md
- * §1.8). On Q it shows the ROM again.
+ * (pieces.h), the same for both sides: white's in light yellow, and
+ * black's in black, on the square's color. The program copies the
+ * character ROM into the font RAM, with Spleen's letters, writes the
+ * pieces over the codes 0x80 to 0xB5, and shows the font RAM
+ * (nice_cpu's DEVICES.md §1.8). On Q it shows the ROM again.
  *
  * Each move is also written to the console, in coordinate notation for
  * the tools that read it, as "move e2e4", the end of
@@ -170,17 +170,19 @@
  ***************************************************************/
 #define COLOR(bg, fg) ((uint32_t) (bg) << 20 | (uint32_t) (fg) << 8)
 
+// The squares, the last move, the pieces, and the light yellow of the
+// text on black are those of chess.bas, of NiceMonMEGA65's examples.
 enum
 {
-    SQ_LIGHT    = 0xCA7, SQ_DARK    = 0x863,  // The squares
-    LAST_LIGHT  = 0xDC5, LAST_DARK  = 0xAA3,  // The last move
-    SEL_LIGHT   = 0x7C7, SEL_DARK   = 0x5A5,  // The piece picked up
-    TGT_LIGHT   = 0x9BD, TGT_DARK   = 0x69B,  // Where it can go
-    INK         = 0x111,                      // The pieces
-    CHECK_LIGHT = 0xE76, CHECK_DARK = 0xC54,  // A king in check
-    MARK        = 0xF11,                      // The cursor's brackets
-    PANEL       = 0x123,                      // The background of the rest
-    TEXT        = 0xCCC, BRIGHT = 0xFFF, DIM = 0x89A, WARN = 0xFA4
+    SQ_LIGHT    = 0xB85, SQ_DARK    = 0x853,  // The squares
+    LAST_LIGHT  = 0xCA4, LAST_DARK  = 0xA72,  // The last move
+    SEL_LIGHT   = 0x6A5, SEL_DARK   = 0x483,  // The piece picked up
+    TGT_LIGHT   = 0x69A, TGT_DARK   = 0x478,  // Where it can go
+    INK_WHITE   = 0xFE9, INK_BLACK  = 0x000,  // The pieces
+    CHECK_LIGHT = 0xD54, CHECK_DARK = 0xB32,  // A king in check
+    MARK        = 0xFFF,                      // The cursor's brackets
+    PANEL       = 0x000,                      // The background of the rest
+    TEXT        = 0xCB7, BRIGHT = 0xFE9, DIM = 0x986, WARN = 0xF94
 };
 
 // The rows of the board and of the right half: 8 of 3, and the files.
@@ -455,7 +457,7 @@ static void font_init(void)
 {
     for (unsigned i = 0; i < 256 * 32; ++i)
         nice_poke(FONT_RAM + i, nice_peek(FONT_ROM + i));
-    for (unsigned g = 0; g < 2 * 6 * 9; ++g)
+    for (unsigned g = 0; g < 6 * 9; ++g)
         for (unsigned r = 0; r < 32; ++r)
             nice_poke(FONT_RAM + 32 * (GLYPH_PIECES + g) + r, piece_glyphs[g][r]);
     nice_poke(FONT_BASE, FONT_RAM);
@@ -498,8 +500,8 @@ static void draw_square(int file, int rank)
     // A piece is 3x3 glyphs, in the middle columns of the square.
     if (piece != EM)
     {
-        int g = GLYPH_PIECES + 9 * (piece > 0 ? piece - 1 : 5 - piece);
-        uint32_t ink = COLOR(bg, INK);
+        int g = GLYPH_PIECES + 9 * ((piece > 0 ? piece : -piece) - 1);
+        uint32_t ink = COLOR(bg, piece > 0 ? INK_WHITE : INK_BLACK);
         for (int r = 0; r < 3; ++r)
             for (int c = 0; c < 3; ++c)
                 put(col + 1 + c, row + r, ink, g++);
