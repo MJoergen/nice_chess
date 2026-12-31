@@ -51,10 +51,11 @@ static uint32_t perft(int depth)
 #endif
 
     uint32_t count = 0;
+    int in_check = is_attacked(king_of(pos.side), pos.side);
     for (int i = 0; i < n; ++i)
     {
         make_move(list[i]);
-        if (move_was_legal())
+        if (move_was_legal(in_check))
         {
 #ifdef CHECK_STATE
             assert(board_consistent());

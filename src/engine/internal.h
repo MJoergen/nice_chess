@@ -81,7 +81,8 @@ typedef struct
     move_t   move;
     int32_t  state;  // castle | ep << 4 | halfmove << 11
     uint32_t hash;
-    int32_t  slot;   // The place of the captured piece in its list
+    int32_t  psqt;
+    int32_t  rest;   // The place of the captured piece in its list | phase << 4
 } history_t;
 
 typedef struct
@@ -124,12 +125,16 @@ static inline int for_side(int p, int side)
     return (p ^ m) - m;
 }
 
+// The largest difference of two squares of the board, H8 - A1.
+#define LINE_MAX 77
+
 // board.c
 extern uint32_t zob_piece[13][64];      // By piece + 6 and sq64
 extern uint32_t zob_castle[16];
 extern uint32_t zob_ep[8];              // By file
 extern uint32_t zob_side;               // Black to move
 extern int32_t sq64[120];
+extern int32_t line_dir[2*LINE_MAX + 1]; // By the difference of two squares, plus LINE_MAX
 void board_init(void);
 void board_clear(void);
 void board_put(int sq, int piece);
@@ -167,7 +172,8 @@ static inline int gen_captures(move_t *list) { return gen_moves(list, 0); }
 // makemove.c
 void make_move(move_t m);
 void undo_move(void);
-int  move_was_legal(void);              // After make_move: the mover's king is safe
+int  move_was_legal(int was_in_check);  // After make_move: the mover's king is safe
+int  move_gave_check(void);             // After a legal move: the side to move is in check
 void make_null_move(void);              // Passes the move (the search's null move)
 void undo_null_move(void);
 

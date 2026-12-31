@@ -8,6 +8,7 @@
 
 position_t pos;
 history_t  hist[MAX_HISTORY];
+int32_t    line_dir[2*LINE_MAX + 1];
 
 uint32_t zob_piece[13][64];
 uint32_t zob_castle[16];
@@ -56,6 +57,13 @@ void board_init(void)
     for (int r = 0; r < 8; ++r)
         for (int f = 0; f < 8; ++f)
             sq64[square(f, r)] = r * 8 + f;
+
+    // The step from one square towards another, if they may be on one
+    // line. A few differences are also those of two squares that are not.
+    static const int32_t dirs[8] = {N, S, E, W, NE, NW, SE, SW};
+    for (int k = 0; k < 8; ++k)
+        for (int i = 1; i < 8; ++i)
+            line_dir[dirs[k]*i + LINE_MAX] = dirs[k];
 
     eval_init();
 } // end of board_init

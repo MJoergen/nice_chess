@@ -2,8 +2,8 @@
  * makemove.c: making and taking back moves.
  *
  * make_move keeps the evaluation's sums, the king squares, and
- * the Zobrist key up to date as it goes. undo_move restores the state and the
- * key from the history, and reverses the rest.
+ * the Zobrist key up to date as it goes. undo_move restores the state, the
+ * sums and the key from the history, and reverses the rest.
  *
  * Copyright (c) 2026 Michael Jørgensen. MIT license (see LICENSE).
  ***************************************************************/
@@ -35,9 +35,8 @@ static inline int32_t pv(int piece, int sq)
     return psqt[piece + 6][sq64[sq]];
 }
 
-// The change that a move makes to pos.psqt, which is the same as
-// make_move makes it and as undo_move takes it back. side is the
-// side that moves.
+// The change that a move makes to pos.psqt. side is the side that
+// moves.
 static int32_t psqt_delta(move_t m, int side)
 {
     int from     = move_from(m);
@@ -88,17 +87,19 @@ void make_move(move_t m)
     hs->move  = m;
     hs->state = pos.castle | pos.ep << 4 | pos.halfmove << 11;
     hs->hash  = h;
+    hs->psqt  = pos.psqt;
 
     int us = pos.side > 0;
+    int slot = 0;
     if (captured != EM)
     {
         int csq = (kind == MK_EP) ? to + for_side(S, pos.side) : to;
-        int slot = pos.index[csq];
+        slot = pos.index[csq];
         pos.pieces[!us][slot] = 0;
-        hs->slot = slot;
         pos.board[csq] = EM;
         h ^= zob(captured, csq);
     }
+    hs->rest = slot | pos.phase << 4;
 
     int arrives = (promoted != EM) ? promoted : piece;
     pos.board[from] = EM;
@@ -177,7 +178,7 @@ void undo_move(void)
     if (captured != EM)
     {
         int csq = (kind == MK_EP) ? to + for_side(S, pos.side) : to;
-        int slot = hs->slot;
+        int slot = hs->rest & 0xF;
         pos.pieces[!us][slot] = csq;
         pos.index[csq] = slot;
         pos.board[csq] = captured;
@@ -196,8 +197,8 @@ void undo_move(void)
     if (piece == WK) pos.king[1] = from;
     if (piece == BK) pos.king[0] = from;
 
-    pos.psqt    -= psqt_delta(m, pos.side);
-    pos.phase   -= phase_delta(m);
+    pos.psqt     = hs->psqt;
+    pos.phase    = hs->rest >> 4;
     pos.castle   = hs->state & 0xF;
     pos.ep       = (hs->state >> 4) & 0x7F;
     pos.halfmove = hs->state >> 11;
@@ -241,11 +242,78 @@ void undo_null_move(void)
 } // end of undo_null_move
 
 /***************************************************************
+ * line_attacked
+ * True if the first piece on the line from the king on k through sq
+ * is a slider of the side e that attacks along it; false if k and
+ * sq are not on one line. The king is not next to a king.
+ ***************************************************************/
+static int line_attacked(int k, int sq, int e)
+{
+    const int d = line_dir[sq - k + LINE_MAX];
+    if (d == 0)
+        return 0;
+    const int32_t *q = &pos.board[k];
+    int p;
+    do
+        p = *(q += d);
+    while (p == EM);
+    p = for_side(p, e);
+    return p == WQ || p == ((d == N || d == S || d == E || d == W) ? WR : WB);
+} // end of line_attacked
+
+/***************************************************************
  * move_was_legal
  * After make_move: true if the king of the side that moved is not
- * attacked.
+ * attacked. was_in_check: that side was in check before the move.
+ * If it was not, only the line that the piece left can attack the
+ * king, unless the king moved, or a pawn was captured en passant.
  ***************************************************************/
-int move_was_legal(void)
+int move_was_legal(int was_in_check)
 {
-    return !is_attacked(king_of(-pos.side), -pos.side);
+    const move_t m = hist[pos.ply - 1].move;
+    const int k = king_of(-pos.side);
+    if (was_in_check || move_to(m) == k || move_kind(m) == MK_EP)
+        return !is_attacked(k, -pos.side);
+    int ok = !line_attacked(k, move_from(m), pos.side);
+#ifdef CHECK_STATE
+    assert(ok == !is_attacked(k, -pos.side));
+#endif
+    return ok;
 } // end of move_was_legal
+
+/***************************************************************
+ * move_gave_check
+ * After a legal move, or a null move out of check: true if the side
+ * to move is in check. As it was not before the move, only the piece
+ * that moved, or a slider behind it, can give the check.
+ ***************************************************************/
+int move_gave_check(void)
+{
+    assert(pos.ply > 0);
+    const move_t m = hist[pos.ply - 1].move;
+    const int k = king_of(pos.side);
+    const int e = -pos.side;
+    int check;
+    if (m == 0)
+        check = 0;
+    else if (move_kind(m) == MK_EP || move_kind(m) == MK_CASTLE)
+        check = is_attacked(k, pos.side);
+    else
+    {
+        const int to = move_to(m);
+        const int p = for_side(pos.board[to], e);
+        const int d = for_side(k - to, e); // From the piece to the king
+        if (p == WP)
+            check = d == NE || d == NW;
+        else if (p == WN)
+            check = d == 21 || d == 19 || d == 12 || d == 8
+                 || d == -21 || d == -19 || d == -12 || d == -8;
+        else
+            check = line_attacked(k, to, e);
+        check = check || line_attacked(k, move_from(m), e);
+    }
+#ifdef CHECK_STATE
+    assert(!check == !is_attacked(k, pos.side));
+#endif
+    return check;
+} // end of move_gave_check

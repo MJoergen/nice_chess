@@ -303,10 +303,11 @@ int gen_legal(move_t *list)
 {
     int n = gen_pseudo(list);
     int k = 0;
+    int in_check = is_attacked(king_of(pos.side), pos.side);
     for (int i = 0; i < n; ++i)
     {
         make_move(list[i]);
-        int ok = move_was_legal();
+        int ok = move_was_legal(in_check);
         undo_move();
         if (ok)
             list[k++] = list[i];

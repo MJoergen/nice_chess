@@ -2,6 +2,55 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2026-12-31: Fewer legality tests, and hand-written assembly
+
+Is there a gain in writing functions in NICE assembly? The steps of
+`make profile` were spread: `is_attacked` 19.3%, `gen_moves` 18.4%,
+`make_move` 17.0%, `undo_move` 11.9%, `search` 10.3%, `score_moves`
+8.9%, `quiescence` 7.6%. If assembly saved 19% in each, as it did in
+`gen_moves` (#21), that would be 18% of the steps, about 20 Elo, for a
+second copy of most of the engine. So three changes of the C were
+measured instead, on the workload of `make profile`, each with the same
+`info` and `bestmove` lines but for the times. The words are those the
+MEGA65's windowed front end needs, from 97473.
+
+| Change | Steps | | Words |
+|---|---|---|---|
+| None | 95.72M | | |
+| 1. Fewer calls of `is_attacked` | 85.23M | -11.0% | +445 |
+| 2. `psqt` and `phase` in the history | 92.99M | -2.9% | -86 |
+| 3. `is_attacked` unrolled, a copy for each side | 91.36M | -4.6% | +286 |
+| 1 and 2 | 82.74M | -13.6% | +363 |
+| 1, 2, and 3 | 82.30M | -14.0% | +649 |
+
+1 and 2 are kept. With 1, few calls of `is_attacked` are left, so 3
+gives 0.5% more, too little for its 286 words.
+
+- `move_was_legal` takes whether the side was in check before the move.
+  If it was not, and the king did not move, and the move is not en
+  passant, only the line from the king through the square left can
+  attack the king. `line_dir` has the direction of that line.
+- `move_gave_check` finds a check from the last move alone: by the
+  piece that moved, or by a slider behind it. `search` and `quiescence`
+  use it. With `CHECK_STATE`, both are compared with `is_attacked`.
+- `undo_move` takes the sums from the history, and does not compute
+  them again. An entry of the history is 5 words, where 4.
+
+At about 112 Elo for 3 times the nodes, 1 and 2 are worth about 15 Elo.
+That is an estimate: no match was played, and the board was not timed.
+
+The timed searches of the windowed front end search more nodes in the
+same steps, so five of its expected screens changed, and the engine
+plays other moves in screen_undo and screen_black. The keys of
+screen_ponder still give a ponder hit, misses, and the end of a ponder
+by a key. The game of `make screen-game` is recorded again: white mates
+at move 29.
+
+The translator does not fold a negative constant offset into the
+operand of a byte window: `p[-9]` takes an `ADD` more than `p[9]`. That
+is nice_cpu#264. A prototype of the fold takes 5.7% off the steps
+before these changes, and 4.5% after them, to 79.05M.
+
 ## 2026-12-30: Contempt
 
 A draw in the search was worth 0. It is now worth -25 centipawns for

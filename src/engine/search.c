@@ -268,12 +268,13 @@ static int quiescence(int alpha, int beta, int ply)
     int n = gen_captures(list);
     move_sp += n;
     score_moves(list, n, 0, ply);
+    int in_check = n > 0 && move_gave_check();
 
     for (int i = 0; i < n; ++i)
     {
         move_t m = pick_move(list, i, n);
         make_move(m);
-        if (!move_was_legal())
+        if (!move_was_legal(in_check))
         {
             undo_move();
             continue;
@@ -306,7 +307,7 @@ static int quiescence(int alpha, int beta, int ply)
 static int search(int alpha, int beta, int depth, int ply)
 {
     pv_length[ply] = 0;
-    int in_check = is_attacked(king_of(pos.side), pos.side);
+    int in_check = move_gave_check();
     if (in_check)
         depth++;
     if (depth <= 0)
@@ -363,7 +364,7 @@ static int search(int alpha, int beta, int depth, int ply)
     {
         move_t m = pick_move(list, i, n);
         make_move(m);
-        if (!move_was_legal())
+        if (!move_was_legal(in_check))
         {
             undo_move();
             continue;
@@ -382,7 +383,7 @@ static int search(int alpha, int beta, int depth, int ply)
             if (depth >= LMR_MIN_DEPTH && searched > LMR_MIN_MOVES && !in_check
                     && move_captured(m) == EM && move_promoted(m) == EM
                     && m != killers[ply][0] && m != killers[ply][1]
-                    && !is_attacked(king_of(pos.side), pos.side))
+                    && !move_gave_check())
                 r = LMR_R;
             val = -search(-alpha - 1, -alpha, depth - 1 - r, ply + 1);
             if (r && val > alpha && !stopped)
