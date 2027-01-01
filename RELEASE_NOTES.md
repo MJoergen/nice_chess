@@ -39,6 +39,9 @@ engine that avoids draws.
   pondering shows it.
 - ? shows a hint, a good move for you: from the tablebase, if it is on,
   else from the opening book, else from a short search at full strength.
+- N, T, and Q ask before they end a game, and Y says yes.
+- P says if pondering is on or off, as Y does for the tablebase, and
+  + and − say the new level or strength.
 
 **The engine**
 

@@ -83,9 +83,11 @@ The other keys are on the screen:
 - U: undo a move.
 - S: switch sides.
 - R: rotate the board.
-- N: a new game.
+- N: a new game. During a game it asks first: Y starts the new one, and
+  any other key goes on with the game.
 - \+ and −: the level, or under a time control, the strength.
-- T: the next time control, and a new game.
+- T: the next time control, and a new game. During a game it asks first,
+  as N does.
 - O: the opening book on or off.
 - P: pondering on or off.
 - Y: Lichess's tablebase on or off, at any level (The tablebase, below).
@@ -95,7 +97,8 @@ The other keys are on the screen:
   files, below).
 - L: play another board over the network (Remote play, below).
 - ESC: make the engine move now.
-- Q: clear the screen and return to BASIC.
+- Q: clear the screen and return to BASIC. During a game it asks first,
+  as N does.
 
 The game starts with no time control, at level 1, the weakest. There
 are 5 levels; a level sets the time the engine takes for a move, and

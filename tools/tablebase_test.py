@@ -355,7 +355,7 @@ def rom(text_bin: str, screen_bin: str, live: bool) -> None:
         jobs = [
             (prefix + "text", text_bin, text + "quit\r", WIN,
              ["info string tablebase win, DTZ 9", "bestmove " + best], 1),
-            (prefix + "screen", screen_bin, window + "q", WIN, ["loaded ", "move " + best], 1),
+            (prefix + "screen", screen_bin, window + "qy\r", WIN, ["loaded ", "move " + best], 1),
         ]
         if not live:
             jobs += [
@@ -381,12 +381,12 @@ def rom(text_bin: str, screen_bin: str, live: bool) -> None:
                  ["loaded ", "Hint: Kd2 (e1d2), win, DTZ 9"], 1, False, False, 150000000, ""),
                 (prefix + "hint_429", screen_bin, "yw\r?\x1b", MANY,
                  ["loaded ", "Hint: "], 1, False, False, 150000000, ""),
-                (prefix + "level", screen_bin, "w\rs\x1bq", WIN, ["loaded ", "move "], 0),
-                (prefix + "off", screen_bin, "++++yw\rs\x1bq", WIN, ["loaded ", "move "], 0),
+                (prefix + "level", screen_bin, "w\rs\x1bqy\r", WIN, ["loaded ", "move "], 0),
+                (prefix + "off", screen_bin, "++++yw\rs\x1bqy\r", WIN, ["loaded ", "move "], 0),
                 # Y turns it on at level 1, and a new game keeps that, but
                 # a change of the level does not.
-                (prefix + "level_on", screen_bin, "ynw\rs\x1bq", WIN, ["loaded ", "move e1d2"], 1),
-                (prefix + "level_reset", screen_bin, "y+w\rs\x1bq", WIN, ["loaded ", "move "], 0),
+                (prefix + "level_on", screen_bin, "ynw\rs\x1bqy\r", WIN, ["loaded ", "move e1d2"], 1),
+                (prefix + "level_reset", screen_bin, "y+w\rs\x1bqy\r", WIN, ["loaded ", "move "], 0),
                 (prefix + "no_clock", text_bin, text + "quit\r", WIN,
                  ["info string no tablebase: the clock is not set", "bestmove "], 0, True),
                 # No DHCP before the program, as after a load over the debug

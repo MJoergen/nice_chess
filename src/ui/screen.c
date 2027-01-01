@@ -20,11 +20,14 @@
  *   U               take back your last move (and the engine's reply)
  *   S               switch sides: the engine plays the side to move
  *   R               rotate the board
- *   N               a new game
+ *   N               a new game; during a game it asks first, and Y
+ *                   starts it, N or Esc does not, and any other key
+ *                   does not either, but does what it does
  *   + -             with no time control, make the engine stronger
  *                   or weaker, levels 1 to 5, by its time and noise;
  *                   under a time control, strengths 1 to 5
- *   T               the next time control, and a new game
+ *   T               the next time control, and a new game; during a
+ *                   game it asks first, as N
  *   O               the opening book on or off (on at first)
  *   P               pondering on or off (on at first)
  *   Y               Lichess's tablebase on or off (below)
@@ -33,7 +36,8 @@
  *   W               the panel of the files (below)
  *   L               remote play: look for boards, and play the first
  *                   that answers; again, the next one, or leave
- *   Q               quit, and clear the screen
+ *   Q               quit, and clear the screen; during a game it asks
+ *                   first, as N
  * The letters of commands act only when no move is being typed.
  *
  * Z sets up a position, from the one on the board, and Enter, or Z
@@ -129,13 +133,13 @@
  * position after it, on the player's time. The search reads a key
  * every 1024 nodes, from a keyboard or a file alike, so a run from a
  * file is still the same every time. The keys that need the engine's
- * board (U, S, N, T, Z, W, ?, Q, the end of the input) stop it, and in remote
- * play L, X, and M, after which a hit would not be the engine's to go
- * on with; they then wait in ahead, and the expected move is taken
- * back. So does a move of
- * the player other than the expected one, which is then played. The
- * expected move is a hit: it is played on the screen only, and the
- * search goes on as the engine's, with its time from then. Meanwhile
+ * board (U, S, Z, W, ?, Y after N, T, or Q, the end of the input) stop
+ * it, and in remote play L, X, and M, after which a hit would not be
+ * the engine's to go on with; they then wait in ahead, and the expected
+ * move is taken back. So does a move of the player other than the
+ * expected one, which is then played. The expected move is a hit: it is
+ * played on the screen only, and the search goes on as the engine's,
+ * with its time from then. Meanwhile
  * the screen draws the position, and checks the player's moves, from
  * view, a copy taken before the search. There is no pondering after a
  * move of the book, when the principal variation has no second move,
@@ -261,6 +265,7 @@ static int    ed_piece[64];        // The position being set up
 static int    ed_side;             // Its side to move
 static int    ed_color = 1;        // The color of the pieces that K Q R B N P put
 static int    set_up;              // The game started from a position set up
+static int    asking;              // N, T, or Q, if it asked and waits for Y, or 0
 static int    filing;              // W: the panel of the files is open
 #define MAX_FILES 128
 static char   f_names[MAX_FILES][FILES_NAME_MAX]; // The .fen and .pgn files, sorted
@@ -1135,7 +1140,7 @@ static void draw_all(void)
                   "Enter play  Esc cancel", "");
     else
         draw_help("Arrows+Enter or e2e4: move  Q quit", "U undo  S switch  R rotate  N new",
-                  "+/- level  T time  O book  P ponder", "Z set up  W files  Y tablebase  ? hint");
+                  "+/- level  T time  O book  P ponder", "Z setup  W files  Y tablebase  ? hint");
 }
 
 /***************************************************************
@@ -1347,6 +1352,7 @@ static void reset_game(void)
 {
     editing = 0;
     filing = 0;
+    asking = 0;
     n_played = 0;
     char fen[ENGINE_FEN_MAX];
     engine_start_fen(fen);
@@ -2660,14 +2666,88 @@ static void key_hint(void)
         expected = resume; // The main loop ponders on it again
 }
 
+// N, T, and Q ask first if there is a game, or a position set up, to lose.
+// Returns true if k did.
+static int ask(int k, const char *question)
+{
+    if (game_result() != ENGINE_PLAYING || !(n_played || set_up))
+        return 0;
+    asking = k;
+    message = question;
+    return 1;
+}
+
+// Q: leaves a blank screen, for the monitor on the board, in its
+// colors, white on black, as nice_screen_clear writes them. The end of
+// the input keeps the screen instead, for the tests.
+static void quit(void)
+{
+    nice_poke(FONT_BASE, 0);
+    nice_screen_clear();
+}
+
+// N, or Y after its question: a new game, or in remote play, the offer
+// of one.
+static void key_new(void)
+{
+    if (net_open && remote_peer())
+        key_new_remote();
+    else
+        new_game();
+}
+
+// T, or Y after its question: the next time control, and a new game.
+static void key_time(void)
+{
+    r_game = 0;
+    control = (control + 1) % N_CONTROLS;
+    tablebase_default();
+    new_game();
+}
+
+// + and -: the level, or under a time control, the strength, 1 to 5.
+static void key_level(int k)
+{
+    static char said[32];
+    int *n = control ? &strength : &level;
+    int d = k == '+' ? *n < 5 : -(*n > 1);
+    *n += d;
+    if (d)
+        tablebase_default();
+    char *p = fmt_uint(fmt_str(said, control ? "Strength " : "Level "), (uint32_t) *n);
+    fmt_str(p, d ? " of 5." : k == '+' ? " is the strongest." : " is the weakest.");
+    message = said;
+}
+
 // Handles a key. Returns 0 to quit.
 static int handle_key(int k)
 {
+    int asked = asking;
+    asking = 0;
     message = "";
     if (k >= 'A' && k <= 'Z')
         k += 'a' - 'A';
 
-    if (editing)
+    if (asked && k == 'y')
+    {
+        if (pondering)
+        {
+            asking = asked; // Y again after the search, from ahead
+            ponder_stop = 1;
+        }
+        else if (asked == 'n')
+            key_new();
+        else if (asked == 't')
+            key_time();
+        else
+        {
+            quit();
+            return 0;
+        }
+    }
+    else if (asked && (k == 'n' || k == K_ESC))
+        ;
+    else if (editing)
         edit_key(k);
     else if (filing)
         files_key(k);
@@ -2699,7 +2779,7 @@ static int handle_key(int k)
     }
     else if (n_typed)
         message = "Type a move such as e2e4.";
-    else if (pondering && (k == 'q' || k == 'u' || k == 'n' || k == 's' || k == 't'
+    else if (pondering && (k == 'u' || k == 's'
                            || k == 'l' || k == 'x' || k == 'z' || k == 'w' || (k == 'm' && r_game)))
         ponder_stop = 1; // After the search, from ahead
     else if (pondering && k == '?' && !r_game)
@@ -2710,12 +2790,9 @@ static int handle_key(int k)
     else switch (k)
     {
         case 'q':
-            // Leave a blank screen, for the monitor on the board, in
-            // its colors, white on black, as nice_screen_clear writes
-            // them. The end of the input keeps the screen instead, for
-            // the tests.
-            nice_poke(FONT_BASE, 0);
-            nice_screen_clear();
+            if (ask(k, "Quit? Y or N"))
+                break;
+            quit();
             return 0;
         case 'u':
             if (r_game)
@@ -2724,10 +2801,8 @@ static int handle_key(int k)
                 undo();
             break;
         case 'n':
-            if (net_open && remote_peer())
-                key_new_remote();
-            else
-                new_game();
+            if (!ask(k, "New game? Y or N"))
+                key_new();
             break;
         case 'r': flipped = !flipped; break;
         case 's':
@@ -2746,10 +2821,8 @@ static int handle_key(int k)
                 message = "Not during a remote game.";
                 break;
             }
-            r_game = 0;
-            control = (control + 1) % N_CONTROLS;
-            tablebase_default();
-            new_game();
+            if (!ask(k, "New time control and game? Y or N"))
+                key_time();
             break;
         case 'l': key_net(); break;
         case 'm':
@@ -2765,17 +2838,12 @@ static int handle_key(int k)
                 key_resign();
             break;
         case '+':
-        case '-':
-        {
-            int *n = control ? &strength : &level; // Each from 1 to 5
-            int d = k == '+' ? *n < 5 : -(*n > 1);
-            *n += d;
-            if (d)
-                tablebase_default();
-            break;
-        }
+        case '-': key_level(k); break;
         case 'o': book = !book; break;
-        case 'p': ponder_on = !ponder_on; break;
+        case 'p':
+            ponder_on = !ponder_on;
+            message = ponder_on ? "Ponder on." : "Ponder off.";
+            break;
         case 'y':
             tablebase = !tablebase;
             message = tablebase ? "Tablebase on." : "Tablebase off.";

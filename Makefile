@@ -413,13 +413,14 @@ build/mega65/filetest.bin: tests/filetest.c src/platform/nice.c src/platform/pla
 	$(NICEBUILD) $(MONFLAGS) $(FILES) -o $@ tests/filetest.c src/platform/nice.c
 
 # The inputs under the ROM: BASIC's SYS, the input, the end of the
-# program (quit, or the windowed front end's Q), and BASIC's halt.
+# program (quit, or the windowed front end's Q, and Y if it asks; if not, Y
+# is a line for BASIC), and BASIC's halt.
 build/test/text_files_rom.input: tests/text_files.input
 	@mkdir -p $(@D)
 	{ printf 'sys 0x40000\r'; tr '\n' '\r' < $<; printf 'halt\r'; } > $@
 build/test/screen_%_rom.input: tests/screen_%.keys
 	@mkdir -p $(@D)
-	{ printf 'sys 0x40000\r'; cat $<; printf 'qhalt\r'; } > $@
+	{ printf 'sys 0x40000\r'; cat $<; printf 'qy\rhalt\r'; } > $@
 
 FILES_ROM = build/test/text_files_rom.input build/test/screen_files_rom.input build/test/screen_nofolder_rom.input \
             build/test/screen_pgn_rom.input build/test/screen_many_rom.input
@@ -488,6 +489,11 @@ nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perf
 	@tools/runtest.sh nice_screen_clock screen_clock tests/screen_clock.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_ponder screen_ponder tests/screen_ponder.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_undo screen_undo tests/screen_undo.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_new screen_new tests/screen_new.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_new_ask screen_new_ask tests/screen_new_ask.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_quit screen_quit tests/screen_quit.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_time screen_time tests/screen_time.keys screen build/nice/chess_screen.bin
+	@tools/runtest.sh nice_screen_level screen_level tests/screen_level.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_hint screen_hint tests/screen_hint.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_hint_book screen_hint_book tests/screen_hint_book.keys screen build/nice/chess_screen.bin
 	@tools/runtest.sh nice_screen_edit screen_edit tests/screen_edit.keys screen build/nice/chess_screen.bin
@@ -506,6 +512,7 @@ nice-test: build/nice/chess_text.bin build/nice/chess_screen.bin build/nice/perf
 	@tools/runtest.sh mega65_screen_clock screen_clock tests/screen_clock.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_ponder screen_ponder tests/screen_ponder.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_undo screen_undo tests/screen_undo.keys screen build/test/mon_chess_screen.bin
+	@tools/runtest.sh mega65_screen_new screen_new tests/screen_new.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_hint screen_hint tests/screen_hint.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_hint_book screen_hint_book tests/screen_hint_book.keys screen build/test/mon_chess_screen.bin
 	@tools/runtest.sh mega65_screen_edit screen_edit tests/screen_edit.keys screen build/test/mon_chess_screen.bin
