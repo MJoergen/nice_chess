@@ -43,12 +43,10 @@ by default `deps/books/8moves_v3.pgn`, from fishtest's books at a
 pinned commit, which it fetches (`make openings`). It plays
 `build/host/chess_fast`, the host build without asserts, at each level
 of `LEVELS` (1 2 3 4 5), at a fixed number of nodes a move: `NODES`
-(172000) is about 5 seconds a move on the MEGA65, the time of level 3,
+(200000) is about 5 seconds a move on the MEGA65, the time of level 3,
 and levels 1, 2, 4, and 5 get 1/9, 1/3, 3, and 9 times that, their
-share of the time. Under NiceMonMEGA65 V4.0.1 the 5 seconds measured
-176000 nodes, within the spread of the positions (LOG.md), so `NODES`
-stays. Each level gets its noise too, with the UCI option
-`Noise`. At the same nodes the host and NICE builds play the
+share of the time (measured on the board, LOG.md, 2027-01-01). Each
+level gets its noise too, with the UCI option `Noise`. At the same nodes the host and NICE builds play the
 same moves. The opponents are Stockfish at each UCI_Elo of `ELOS`
 (1600 1800 2000 2200), at 60+0.6, `GAMES` (100) games for each level
 against each, `CONCURRENCY` (4) at a time: 2000 games by default,

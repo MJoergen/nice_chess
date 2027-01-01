@@ -139,13 +139,12 @@ FASTFLAGS = -O2 -W -Wall -Wextra -DNDEBUG -static
 
 # A rating, by tools/rate.sh: cutechess-cli and Ordo, and the opponents.
 # The board's search at 5 seconds a move, the time of go and of level 3,
-# is about 172000 nodes (LOG.md, 2026-11-11); the other levels get their
-# share of it. Under NiceMonMEGA65 V3.3 it measured 175000 (2026-12-10),
-# within the spread of the positions, so NODES stays.
+# is about 200000 nodes (LOG.md, 2027-01-01); the other levels get their
+# share of it.
 CUTECHESS ?= cutechess-cli
 ORDO      ?= ordo
 STOCKFISH ?= stockfish
-NODES     ?= 172000
+NODES     ?= 200000
 LEVELS    ?= 1 2 3 4 5
 STRENGTHS ?=
 OPPONENTS ?=

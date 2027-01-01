@@ -2,6 +2,29 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2027-01-01: The nodes of 5 seconds on the board, after the legality tests
+
+The entry below, timed on the R6 (`39d4ebe`, nice_cpu V4.0), as on
+2026-12-20: the same 50 positions, each after `new` with `go movetime
+5000`, over Ethernet, in three runs of tools/board.py, paired with
+niceemu's steps for `go nodes N` of the board's N, over the 47 searches
+of more than 370 ms. niceemu finds the board's move in all 47.
+
+| | min | 25% | median | 75% | max | median, 2026-12-20 |
+|---|---:|---:|---:|---:|---:|---:|
+| Nodes a second | 23010 | 37073 | 40105 | 41904 | 50404 | 35196 |
+| Steps a node, niceemu | 1022 | 1239 | 1316 | 1440 | 2412 | 1520 |
+| Steps a second, paired | 49.3M | 51.9M | 52.6M | 53.5M | 55.5M | 53.8M |
+
+So 5 seconds a move is about 200000 nodes, 14% more than the 176000 of
+2026-12-20, from 13.5% fewer steps a node and 2% fewer steps a second.
+Why there are fewer steps a second was not looked into. The clocks keep
+their 54 million steps a second.
+
+`NODES` of `make rate` is now 200000, where 172000, and the levels and
+the strengths get their shares of it. Their ratings in README.md are of
+172000, and were not measured again.
+
 ## 2026-12-31: Fewer legality tests, and hand-written assembly
 
 Is there a gain in writing functions in NICE assembly? The steps of
