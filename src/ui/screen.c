@@ -162,8 +162,10 @@
  * move after which it would be asked.
  *
  * Each move sounds as a piece put on a wooden board, by the sample
- * player (nice_cpu's DEVICES.md §12.7), if the machine has one, and
- * the end of the game as a short fanfare.
+ * player (nice_cpu's DEVICES.md §12.7), if the machine has one. Castling
+ * sounds as two, and a promotion, an en passant capture, and a check
+ * with a few short notes after it: those of the check, if a move is
+ * both. The end of the game sounds as a short fanfare.
  *
  * This front end is for NICE only. It does not use printf.
  *
@@ -505,38 +507,35 @@ static int has_sound(void)
     return (unsigned) nice_peek(OPM_STATUS) >> 16 == 0x2151 && nice_peek(PCM_STATUS) != 0;
 }
 
-// The FIFO has room for the sound twice, so that a move of the book
-// right after the player's sounds after it.
-static void move_sound(void)
+static int pcm_room(void)
 {
-    if (!has_sound() || (nice_peek(PCM_STATUS) & 0x1FFF) + SOUND_LEN + SOUND_GAP > 4096)
-        return;
+    return 4096 - (int) (nice_peek(PCM_STATUS) & 0x1FFF);
+}
+
+// Writes the sound of a piece put down.
+static void knock(void)
+{
     // 340, 910, and 2100 Hz, which fall by e in 14, 8, and 3 ms, in 1/16384.
     static const int32_t a[3] = {32332, 30459, 21784}, b[3] = {16238, 16130, 15715};
     int32_t y1[3] = {0, 0, 0}, y2[3] = {0, 0, 0};
     uint32_t noise = 1;
-    for (int i = 0; i < SOUND_LEN + SOUND_GAP; ++i)
+    for (int i = 0; i < SOUND_LEN; ++i)
     {
-        int32_t out = 0;
-        if (i < SOUND_LEN)
+        int32_t out = 0, in = 0;
+        if (i < 24)
         {
-            int32_t in = 0;
-            if (i < 24)
-            {
-                noise = noise * 1664525u + 1013904223u;
-                in = (int32_t) noise >> 20; // -2048 to 2047
-            }
-            for (int k = 0; k < 3; ++k)
-            {
-                int32_t y = ((a[k] * y1[k] - b[k] * y2[k]) >> 14) + in;
-                y2[k] = y1[k];
-                y1[k] = y;
-                out += y;
-            }
+            noise = noise * 1664525u + 1013904223u;
+            in = (int32_t) noise >> 20; // -2048 to 2047
+        }
+        for (int k = 0; k < 3; ++k)
+        {
+            int32_t y = ((a[k] * y1[k] - b[k] * y2[k]) >> 14) + in;
+            y2[k] = y1[k];
+            y1[k] = y;
+            out += y;
         }
         nice_poke(PCM_DATA, (uint32_t) out << 16 | (uint16_t) out);
     }
-    nice_poke(PCM_RATE, SOUND_RATE);
 }
 
 /***************************************************************
@@ -559,6 +558,62 @@ static const int16_t brass[64] =
     -5183, -6184, -7039, -7500, -7349, -6455, -4817, -2576,
 };
 
+// The voice at the phase ph, of 24 bits, between two of its samples.
+static inline int32_t voice(uint32_t ph)
+{
+    int32_t y0 = brass[ph >> 18 & 63], y1 = brass[((ph >> 18) + 1) & 63];
+    return y0 + ((y1 - y0) * (int32_t) (ph >> 10 & 255) >> 8);
+}
+
+// What a move sounds with, after its knock.
+enum { MOVE_PLAIN, MOVE_CASTLES, MOVE_PROMOTES, MOVE_EN_PASSANT, MOVE_CHECKS };
+
+// The notes of a promotion, C5 E5 G5 C6, an en passant capture, A5 D5,
+// and a check, A5 D6: 100 ms in all, for each.
+#define NOTES_LEN 1600
+static const struct { int n; uint32_t step[4]; } notes[] =
+{
+    [MOVE_PROMOTES]   = {4, {548667, 691284, 822073, 1097334}},
+    [MOVE_EN_PASSANT] = {2, {922747, 615860}},
+    [MOVE_CHECKS]     = {2, {922747, 1231720}},
+};
+
+static void play_notes(int kind)
+{
+    const int len = notes[kind].n == 4 ? NOTES_LEN / 4 : NOTES_LEN / 2;
+    const int fall = 65536 / (len - 64);
+    uint32_t ph = 0;
+    for (int k = 0; k < notes[kind].n; ++k)
+        for (int i = 0; i < len; ++i)
+        {
+            // Each note rises in 4 ms, and falls to 0 from there. It is
+            // twice as loud as a voice of the fanfare, which has three.
+            int32_t env = i < 64 ? i * 4 : (len - i) * fall >> 8;
+            int32_t out = voice(ph += notes[kind].step[k]) * env >> 7;
+            nice_poke(PCM_DATA, (uint32_t) out << 16 | (uint16_t) out);
+        }
+}
+
+// The sound of a move: a knock, and then a second one for the rook, or
+// notes, or a silence. The FIFO has room for the longest of them and
+// the knock of the next move, so that a move of the book right after
+// the player's sounds after it. What has no room is left out.
+static void move_sound(int kind)
+{
+    if (!has_sound() || pcm_room() < SOUND_LEN)
+        return;
+    knock();
+    int room = pcm_room();
+    if (kind == MOVE_CASTLES && room >= SOUND_LEN)
+        knock();
+    else if (kind >= MOVE_PROMOTES && room >= NOTES_LEN)
+        play_notes(kind);
+    else
+        for (int i = 0; i < SOUND_GAP && i < room; ++i)
+            nice_poke(PCM_DATA, 0);
+    nice_poke(PCM_RATE, SOUND_RATE);
+}
+
 // The samples of a chord, and what its voices add to their phases, of
 // 24 bits, for each.
 static const struct { int32_t len; uint32_t step[3]; } fanfare[] =
@@ -579,7 +634,7 @@ static void fanfare_poll(void)
 {
     if (fan_note >= N_FANFARE)
         return;
-    int room = 4096 - (int) (nice_peek(PCM_STATUS) & 0x1FFF);
+    int room = pcm_room();
     for (; room > 0 && fan_note < N_FANFARE; --room)
     {
         // Each chord rises in 8 ms, falls to half, and ends in 16 ms.
@@ -591,11 +646,7 @@ static void fanfare_poll(void)
             env = env * left >> 8;
         int32_t out = 0;
         for (int k = 0; k < 3; ++k)
-        {
-            uint32_t ph = fan_phase[k] += fanfare[fan_note].step[k];
-            int32_t y0 = brass[ph >> 18 & 63], y1 = brass[((ph >> 18) + 1) & 63];
-            out += y0 + ((y1 - y0) * (int32_t) (ph >> 10 & 255) >> 8);
-        }
+            out += voice(fan_phase[k] += fanfare[fan_note].step[k]);
         out = out * env >> 8;
         nice_poke(PCM_DATA, (uint32_t) out << 16 | (uint16_t) out);
         if (++fan_at == len)
@@ -1191,6 +1242,26 @@ static int wait_key(void)
     return k;
 }
 
+// What the move m of view, in SAN, sounds with.
+static int move_kind(move_t m, const char *san)
+{
+    int kind = san[0] == 'O' ? MOVE_CASTLES : MOVE_PLAIN, takes = 0;
+    for (const char *s = san; *s; ++s)
+    {
+        if (*s == '+')
+            return MOVE_CHECKS;
+        if (*s == '=')
+            kind = MOVE_PROMOTES;
+        takes |= *s == 'x';
+    }
+    // En passant takes a pawn that is not on the square it goes to.
+    char buf[8];
+    engine_move_to_str(m, buf);
+    if (takes && view.piece[sq_index(buf[2] - 'a', buf[3] - '1')] == EM)
+        kind = MOVE_EN_PASSANT;
+    return kind;
+}
+
 static void log_move(move_t m)
 {
     char buf[8];
@@ -1261,9 +1332,10 @@ static void play(move_t m)
     played[n_played++] = m;
     clock_bonus[side] += controls[control].inc;
     record_clock(side);
+    int kind = move_kind(m, san);
     snapshot(&view);
     log_move(m);
-    move_sound();
+    move_sound(game_result() == ENGINE_PLAYING ? kind : MOVE_PLAIN);
     if (game_result() != ENGINE_PLAYING)
         log_result();
     remote_moved(side ? -1 : 1, m);
@@ -1558,7 +1630,7 @@ static void ponder_hit(void)
     clock_bonus[view.side < 0] += controls[control].inc;
     record_clock(view.side < 0);
     log_move(expected);
-    move_sound();
+    move_sound(move_kind(expected, expected_san));
     view = view_next;
     clock_switch();
     pondering = 0;

@@ -185,8 +185,11 @@ rule, or stalemate counts as a quarter of a pawn against it. It still
 takes a draw when it is further behind than that.
 
 Each move sounds as a wooden piece put on the board, on the MEGA65's
-audio outputs and in niceemu's window. A short fanfare sounds at the
-end of a game.
+audio outputs and in niceemu's window. Castling
+sounds as two pieces. A few short notes follow a check (two, rising), an
+en passant capture (two, falling), and a promotion (four, rising). A move
+that also gives check has the notes of the check. A short fanfare sounds
+at the end of a game.
 
 ### The tablebase
 

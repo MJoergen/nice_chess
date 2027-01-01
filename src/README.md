@@ -96,7 +96,7 @@
   §1.8). Each piece is 3x3 glyphs, the same for both sides, in the
   color of its side. `ui/pieces.h` has the glyphs, which
   `tools/mkpieces.py` draws (`make pieces`).
-  It computes the sound of a move, and the fanfare at the end of a
+  It computes the sounds of the moves, and the fanfare at the end of a
   game, and writes them to the sample player
   (DEVICES.md §12.7).
   It ponders on the player's time: the search of the position after
