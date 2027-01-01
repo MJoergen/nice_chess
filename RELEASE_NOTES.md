@@ -13,7 +13,7 @@ A release is named `Vmajor.minor`, and its files are
 the release is built with, and the NiceMonMEGA65 release it was
 checked on.
 
-## V1.7 (not released)
+## V1.7 (2027-01-01)
 
 New colors, a sound for each move, the tablebase at any level, and an
 engine that avoids draws.

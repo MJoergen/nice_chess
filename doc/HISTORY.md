@@ -404,3 +404,7 @@ is 200000 (`241a6ee`).
 **Delta pruning** (2027-01-01): tried in quiescence, and not kept, as
 it lost a match of 2000 games by 12 +/- 13 Elo. The ideas left are in
 #40.
+
+**The boards** (2027-01-01): under NiceMonMEGA65 V4.1, `make
+release-check` passed on the R6, the minimal build's test on the
+Nexys4DDR, and `make board-remote` between the two.
