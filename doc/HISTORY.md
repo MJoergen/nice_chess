@@ -388,7 +388,10 @@ strength that the match shows.
 **The windowed front end**: the colors of `chess.bas` (`d419382`), a
 sound for each move (`ecf7003`) and a fanfare at the end of a game
 (`352cdf3`), the tablebase on or off at any level (`03d2e2c`), and a
-hint for the player (`1c8f126`).
+hint for the player (`1c8f126`). Playing it on the R6 led to more: sounds
+for check, castling, promotion, and en passant (`3abf412`), a question
+before N, T, and Q end a game, and messages for P, `+`, and `-`
+(`6b31067`).
 
 **Fewer legality tests** (`39d4ebe`): the question was whether some
 functions should be in NICE assembly. The steps were spread over too
