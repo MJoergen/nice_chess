@@ -337,3 +337,67 @@ where 400, and its game goes to 448 plies.
 release-check` passed on the R6, the minimal build's test on the
 Nexys4DDR, and `make board-remote` between the two. 5 seconds a move
 are about 176000 nodes, where 175000, so the levels' tables stay.
+
+## From V1.5 to V1.6
+
+The work of 2026-12-20 to 2026-12-28. The measurements are in LOG.md.
+
+**Moves in SAN** (#35, #5, `3ac0079`, `10c7398`): the engine writes and
+reads SAN, which PGN needs. The windowed front end shows it in the list
+of moves and the principal variation, and the text front end takes it.
+What the text front end writes stayed in coordinate notation, as UCI
+has it. The MEGA65's builds got four pages of linear memory, where
+three. The list of a game that starts with black to move was wrong, and
+was mended (#38, `8be5211`).
+
+**Positions and games in files** (#35): Z sets up a position
+(`574fea9`), and W opens a panel of the files of `NICE/CHESS`, for
+positions as FEN (`1f5f6a5`) and games as PGN (`3f84ded`, `a0c01a0`).
+The monitor's file entries do the work on the card. `make file-test`
+runs them under the monitor's own ROM in niceemu. A review found that
+a PGN file without a game replaced the game on the board (#37,
+`1ba6a3a`), and that the panel listed 32 files and did not say so (#39,
+`0272ea6`).
+
+**The tablebase** (#36, `cf19c27`): with at most 7 pieces left, the
+MEGA65's builds ask Lichess's tablebase for the move, through the
+HTTPS of NiceMonMEGA65 V4.0.1. On the R6 a lookup took about 2.4
+seconds. A load over the debug link forgets the DNS server, so the
+program now asks DHCP itself, once (`c37ce22`).
+
+**The Nexys4DDR** (#34): with the monitor's 56K words, the minimal
+build and the peer got a transposition table of 8192 entries, where
+256 (`573c36b`), worth 83 +/- 44 Elo at equal nodes, and `-O 2`, where
+`-O z` (`67a88e0`), 23% fewer steps. The peer's wasm stack is 8 KB
+again (`3f4ce4b`).
+
+**The boards** (2026-12-28): under V4.0.1-10-g23efb68, a build of
+NiceMonMEGA65 after V4.0.1, `make release-check` passed on the R6, the
+minimal build's test on the Nexys4DDR, and `make board-remote` between
+the two.
+
+## From V1.6 to V1.7
+
+The work from 2026-12-30 on. The measurements are in LOG.md.
+
+**Contempt** (`2ebfc8d`): a draw costs the engine 25 centipawns, where
+0, as in `chess.bas` of NiceMonMEGA65. In 1000 games against a
+contempt of 0, the draws were 16.2%, where 20.8%, with no loss of
+strength that the match shows.
+
+**The windowed front end**: the colors of `chess.bas` (`d419382`), a
+sound for each move (`ecf7003`) and a fanfare at the end of a game
+(`352cdf3`), the tablebase on or off at any level (`03d2e2c`), and a
+hint for the player (`1c8f126`).
+
+**Fewer legality tests** (`39d4ebe`): the question was whether some
+functions should be in NICE assembly. The steps were spread over too
+many of them, so the C was changed instead: most moves are found legal
+without `is_attacked`, and `undo_move` takes the sums from the history.
+That is 13.6% fewer steps for the same search. On the R6, 5 seconds a
+move are about 200000 nodes, where 176000, and `NODES` of `make rate`
+is 200000 (`241a6ee`).
+
+**Delta pruning** (2027-01-01): tried in quiescence, and not kept, as
+it lost a match of 2000 games by 12 +/- 13 Elo. The ideas left are in
+#40.

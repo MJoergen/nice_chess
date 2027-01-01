@@ -2,6 +2,31 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2027-01-01: Delta pruning, not kept
+
+`quiescence` searches every capture. Delta pruning left out a capture
+if the evaluation, the value of the piece taken, and a margin of 200
+centipawns did not reach alpha. Promotions stayed, and there was no
+pruning in check, or at a phase of 6 or less, where a capture may gain
+the mop-up term, which is more than the margin.
+
+- The 24 positions of `make profile` at `go depth 9`, on the host:
+  23971889 nodes, where 32873184, 27% fewer.
+- A node costs more, as the nodes left out are cheap ones: at `go nodes
+  200000` in niceemu, 17% more steps at the median of 22 positions, and
+  19% in total. So by equal steps the gain was about 14% on those
+  positions.
+- 2000 games by cutechess-cli, from 1000 openings of 8moves_v3.pgn,
+  each with both colors, at equal steps: 170000 nodes a move with the
+  pruning against 200000 without (`241a6ee`). +728 -798 =474, 48.2%,
+  -12 +/- 13 Elo, LOS 3.7%. The mean depth of a move was 8.8 with it,
+  and 8.9 without.
+
+So it lost captures that mattered, and gained no depth in games: most
+of the positions of `make profile` are tactical, and have more captures
+to leave out. It was taken out again. Other margins were not tried. The
+other ideas for the search are in #40.
+
 ## 2027-01-01: The nodes of 5 seconds on the board, after the legality tests
 
 The entry below, timed on the R6 (`39d4ebe`, nice_cpu V4.0), as on
