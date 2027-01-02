@@ -2,6 +2,76 @@
 
 Investigations made during the development (doc/HISTORY.md), newest first.
 
+## 2027-01-02: nice_cpu V4.2
+
+The pin went from V4.0 to V4.2, for its translator, which folds an add
+of a constant into the operand of a byte window (nice_cpu#264, and the
+entry of 2026-12-31). The text front end has the same wasm under both,
+so only the translation differs. The two were compared at `03321a7`.
+
+- The search is the same: the 50 positions of the entry of 2027-01-01,
+  at `go nodes 200000` in niceemu, give the same `info` and `bestmove`
+  lines, but for the times.
+- Steps: 5.1% fewer. Over the 47 searches of more than 20 million
+  steps, V4.2 takes 0.9488 of the steps of V4.0 at the median, from
+  0.944 to 0.953, and 0.9487 of their sum.
+- Size, the code and runtime in words:
+
+  | Build | V4.0 | V4.2 | |
+  |---|---:|---:|---:|
+  | Text front end, MEGA65 | 27096 | 26362 | -734 |
+  | Windowed front end, MEGA65 | 32544 | 31346 | -1198 |
+  | Minimal build, Nexys4DDR | 11030 | 10616 | -414 |
+  | Peer, Nexys4DDR | 13884 | 13396 | -488 |
+
+  By `make size` the windowed front end needs 97268 words of 122842,
+  and the peer 43980 of 57306.
+- On the R6, the text front end of both, one after the other, timed as
+  on 2027-01-01: the 50 positions with `go movetime 5000`, paired with
+  niceemu's steps, over the 47 searches of more than 370 ms. niceemu
+  finds the board's move in all 47, for both.
+
+  | | min | 25% | median | 75% | max | median, V4.0 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Nodes a second | 24081 | 38748 | 41802 | 43588 | 52592 | 40105 |
+  | Steps a node, niceemu | 973 | 1179 | 1251 | 1366 | 2278 | 1316 |
+  | Steps a second, paired | 48.8M | 51.3M | 52.2M | 52.9M | 54.9M | 52.6M |
+
+  Position by position, V4.2 has 1.0425 times the nodes a second of
+  V4.0 at the median, 0.9491 times the steps a node, and 0.9893 times
+  the steps a second. In 22 searches the last line of both is of the
+  same depth and nodes: V4.0 took 1.042 times the time to it, from
+  1.039 to 1.047. The board ran a test version of NiceMonMEGA65 on
+  nice_cpu V4.2 (`NiceMon V4.1-24-g218965b-dirty`), with the tools of
+  `V4.1.1-18-g7291d51`. The build of V4.0 has the figures of 2027-01-01
+  under it.
+- 2000 games by cutechess-cli, from 1000 openings of 8moves_v3.pgn,
+  each with both colors, the host build against itself at equal steps:
+  210800 nodes a move for V4.2 against 200000 for V4.0. +765 -746 =489,
+  50.5%, 3 +/- 13 Elo, LOS 68.8%. The mean depth of a move was 8.86,
+  and 8.83.
+
+So the board gains 4.2% of nodes, not the 5.1% of the steps: it makes
+1.1% fewer steps a second in the code of V4.2. Either the `ADD`s left
+out took less time than the mean step, or the operands with the
+constant take more; which was not looked into. The steps of niceemu
+overstate such a gain, and the match gave V4.2 more nodes than the
+board does, which is 208500. By 112 Elo for 3 times the nodes, 4.2% is
+about 4 Elo, less than 2000 games show.
+
+5 seconds a move is about 209000 nodes, where 200500, and `NODES` of
+`make rate` is now 209000. The ratings in README.md are of 172000, and
+were not measured again.
+
+The timed searches of the windowed front end search more nodes in the
+same steps. That of tests/screen.expected shows 26624 nodes, where
+24576, at the same depth, score, and move. The engine plays another
+move at black's 8th of `make screen-game`, so its game is recorded
+again: white mates at move 42, where 29. No other expected file
+changed. `make file-test` and `make tablebase-test` pass under the ROM
+of NiceMonMEGA65 `V4.1.1-18-g7291d51`. The windowed front end and the
+Nexys4DDR's builds of V4.2 were not run on a board.
+
 ## 2027-01-01: Delta pruning, not kept
 
 `quiescence` searches every capture. Delta pruning left out a capture

@@ -6,8 +6,8 @@
 # NICEEMU=PATH use local copies of nice_cpu and niceemu instead.
 # make help lists the targets.
 
-NICE_CPU_TAG    := V4.0
-NICEEMU_SHA256  := 44fdff55bc9659cf3cfb52a969c745aa031064c4977ce97c6ee658f89df49bdd
+NICE_CPU_TAG    := V4.2
+NICEEMU_SHA256  := 2da930aa98b59f9a2953547beb886dc35d0f198a515feec84502bf32ea60fd46
 MCHESS2_COMMIT  := 65e88554b20e06079301ef2314f6559fab06d062
 PERFTSUITE_SHA256 := 363e5205dfff3205fc50b376fb1770f9156464456282372c8c0a0e5b45a0bf07
 SEARCHSUITE_SHA256 := 291bd3110550fbb26f8c887e4ed23249200d044b52d912b573b1875351b83b0a
@@ -139,12 +139,12 @@ FASTFLAGS = -O2 -W -Wall -Wextra -DNDEBUG -static
 
 # A rating, by tools/rate.sh: cutechess-cli and Ordo, and the opponents.
 # The board's search at 5 seconds a move, the time of go and of level 3,
-# is about 200000 nodes (LOG.md, 2027-01-01); the other levels get their
+# is about 209000 nodes (LOG.md, 2027-01-02); the other levels get their
 # share of it.
 CUTECHESS ?= cutechess-cli
 ORDO      ?= ordo
 STOCKFISH ?= stockfish
-NODES     ?= 200000
+NODES     ?= 209000
 LEVELS    ?= 1 2 3 4 5
 STRENGTHS ?=
 OPPONENTS ?=
@@ -539,7 +539,7 @@ perft-deep: build/host/perftsuite $(PERFTSUITE)
 	@tools/runtest.sh host_perftsuite5 perftsuite5 $(PERFTSUITE) host build/host/perftsuite 5
 
 # The keys of a game that tools/screen_game.py played with its defaults
-# (white at 2000 nodes, level 1), to checkmate by white at move 29.
+# (white at 2000 nodes, level 1), to checkmate by white at move 42.
 screen-game: build/nice/chess_screen.bin | $(NICEEMU)
 	@tools/runtest.sh nice_screen_game screen_game tests/screen_game.keys screen build/nice/chess_screen.bin
 
